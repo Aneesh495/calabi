@@ -1,6 +1,7 @@
 CC ?= clang
 CFLAGS ?= -O3 -Wall -Wextra -std=c11 -Iinclude -fPIC
 LDFLAGS ?= 
+KERNEL_HEADER := include/calabi_simd.h
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
@@ -13,11 +14,11 @@ endif
 
 all: bin/bench_c lib/libcalabi_simd.$(SO_EXT)
 
-bin/bench_c: src/bench_c.c src/calabi_simd.c
+bin/bench_c: src/bench_c.c src/calabi_simd.c $(KERNEL_HEADER)
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o $@ src/bench_c.c src/calabi_simd.c -lm
 
-lib/libcalabi_simd.$(SO_EXT): src/calabi_simd.c
+lib/libcalabi_simd.$(SO_EXT): src/calabi_simd.c $(KERNEL_HEADER)
 	@mkdir -p lib
 	$(CC) $(CFLAGS) $(SHARED_FLAG) -o $@ src/calabi_simd.c -lm
 

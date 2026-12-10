@@ -87,6 +87,11 @@ void calabi_simd_matrix_mult(
     size_t n
 ) {
     for (size_t i = 0; i < n; ++i) {
+        double *out = &c[(i * n) * 2];
+        for (size_t j = 0; j < n; ++j) {
+            out[j * 2] = 0.0;
+            out[j * 2 + 1] = 0.0;
+        }
         for (size_t k = 0; k < n; ++k) {
             size_t a_idx = (i * n + k) * 2;
             double ar = a[a_idx];

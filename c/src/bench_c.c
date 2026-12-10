@@ -4,6 +4,22 @@
 #include "calabi_simd.h"
 
 int main(void) {
+    // An output buffer can be reused; both the real and imaginary parts must be overwritten.
+    const double a[] = {1.0, 2.0, 0.0, 0.0, 0.0, 0.0, -2.0, 1.0};
+    const double b[] = {3.0, -1.0, 4.0, 0.0, 1.0, 1.0, 2.0, -3.0};
+    const double expected[] = {5.0, 5.0, 4.0, 8.0, -3.0, -1.0, -1.0, 8.0};
+    double result[] = {9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0};
+    for (int repeat = 0; repeat < 2; ++repeat) {
+        calabi_simd_matrix_mult(result, a, b, 2);
+        for (size_t i = 0; i < sizeof result / sizeof *result; ++i) {
+            if (result[i] != expected[i]) {
+                fprintf(stderr, "matrix multiply output[%zu]: got %.17g, expected %.17g\n",
+                        i, result[i], expected[i]);
+                return 1;
+            }
+        }
+    }
+
     printf("===================================================\n");
     printf("   Calabi Native C SIMD Kernel Benchmark Harness   \n");
     printf("===================================================\n\n");

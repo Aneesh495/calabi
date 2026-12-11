@@ -192,13 +192,18 @@ let mouseX = 0.5;
 let mouseY = 0.2;
 let isMouseDown = false;
 
-window.addEventListener('mousedown', () => isMouseDown = true);
-window.addEventListener('mouseup', () => isMouseDown = false);
+canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 0) isMouseDown = true;
+});
+window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) isMouseDown = false;
+});
+window.addEventListener('blur', () => isMouseDown = false);
 window.addEventListener('mousemove', (e) => {
-    if (isMouseDown) {
-        mouseX += e.movementX * 0.005;
-        mouseY = Math.max(-0.45, Math.min(0.45, mouseY - e.movementY * 0.005));
-    }
+    if (!(e.buttons & 1)) isMouseDown = false;
+    if (!isMouseDown) return;
+    mouseX += e.movementX * 0.005;
+    mouseY = Math.max(-0.45, Math.min(0.45, mouseY - e.movementY * 0.005));
 });
 
 const sliderPsi = document.getElementById('slider-psi');

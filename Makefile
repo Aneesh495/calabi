@@ -23,4 +23,4 @@ native:
 
 web-serve:
 	@echo "Starting local HTTP server for Calabi-Yau visualizer on http://localhost:8080"
-	python3 -m http.server 8080 --directory web
+	python3 -m http.server 8080 --bind 127.0.0.1 --directory web

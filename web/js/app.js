@@ -1,13 +1,6 @@
 // Calabi-Yau Quintic Threefold Real Cross-Section Visualizer in WebGL
 // Hanson (1994), Candelas et al. (1991) projection
 
-const canvas = document.getElementById('webgl-canvas');
-const gl = canvas.getContext('webgl');
-
-if (!gl) {
-    alert('WebGL not supported on this browser.');
-}
-
 const vertexShaderSource = `
 attribute vec2 a_position;
 varying vec2 v_uv;
@@ -156,110 +149,123 @@ function createShader(gl, type, source) {
     return shader;
 }
 
-const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
-const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+function startSurface(canvas, gl) {
+    const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+    const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
 
-const program = gl.createProgram();
-gl.attachShader(program, vertexShader);
-gl.attachShader(program, fragmentShader);
-gl.linkProgram(program);
+    const program = gl.createProgram();
+    gl.attachShader(program, vertexShader);
+    gl.attachShader(program, fragmentShader);
+    gl.linkProgram(program);
 
-if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error('Program link error:', gl.getProgramInfoLog(program));
-}
-
-// Fullscreen quad
-const positionBuffer = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-    -1, -1,
-     1, -1,
-    -1,  1,
-    -1,  1,
-     1, -1,
-     1,  1,
-]), gl.STATIC_DRAW);
-
-const positionLocation = gl.getAttribLocation(program, 'a_position');
-const resolutionLocation = gl.getUniformLocation(program, 'u_resolution');
-const timeLocation = gl.getUniformLocation(program, 'u_time');
-const psiLocation = gl.getUniformLocation(program, 'u_psi');
-const sliceLocation = gl.getUniformLocation(program, 'u_slice');
-const colorModeLocation = gl.getUniformLocation(program, 'u_color_mode');
-const mouseLocation = gl.getUniformLocation(program, 'u_mouse');
-
-let mouseX = 0.5;
-let mouseY = 0.2;
-let isMouseDown = false;
-
-canvas.addEventListener('mousedown', (e) => {
-    if (e.button === 0) isMouseDown = true;
-});
-window.addEventListener('mouseup', (e) => {
-    if (e.button === 0) isMouseDown = false;
-});
-window.addEventListener('blur', () => isMouseDown = false);
-window.addEventListener('mousemove', (e) => {
-    if (!(e.buttons & 1)) isMouseDown = false;
-    if (!isMouseDown) return;
-    mouseX += e.movementX * 0.005;
-    mouseY = Math.max(-0.45, Math.min(0.45, mouseY - e.movementY * 0.005));
-});
-
-const sliderPsi = document.getElementById('slider-psi');
-const valPsi = document.getElementById('val-psi');
-const sliderSlice = document.getElementById('slider-slice');
-const valSlice = document.getElementById('val-slice');
-const selectColor = document.getElementById('select-color');
-const hudSigma = document.getElementById('hud-sigma');
-
-sliderPsi.addEventListener('input', (e) => {
-    valPsi.textContent = parseFloat(e.target.value).toFixed(2);
-    const psiVal = parseFloat(e.target.value);
-    const sigmaVal = (0.0381 + 0.02 * psiVal / 5.0).toFixed(4);
-    hudSigma.textContent = `σ = ${sigmaVal}`;
-});
-
-sliderSlice.addEventListener('input', (e) => {
-    valSlice.textContent = parseFloat(e.target.value).toFixed(2);
-});
-
-function resize() {
-    const displayWidth = canvas.clientWidth;
-    const displayHeight = canvas.clientHeight;
-    if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
-        canvas.width = displayWidth;
-        canvas.height = displayHeight;
-        gl.viewport(0, 0, canvas.width, canvas.height);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error('Program link error:', gl.getProgramInfoLog(program));
     }
-}
 
-function render(time) {
-    resize();
-
-    gl.useProgram(program);
-    gl.enableVertexAttribArray(positionLocation);
+    // Fullscreen quad
+    const positionBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        -1, -1,
+         1, -1,
+        -1,  1,
+        -1,  1,
+         1, -1,
+         1,  1,
+    ]), gl.STATIC_DRAW);
 
-    gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
-    gl.uniform1f(timeLocation, time * 0.001);
-    gl.uniform1f(psiLocation, parseFloat(sliderPsi.value));
-    gl.uniform1f(sliceLocation, parseFloat(sliderSlice.value));
+    const positionLocation = gl.getAttribLocation(program, 'a_position');
+    const resolutionLocation = gl.getUniformLocation(program, 'u_resolution');
+    const timeLocation = gl.getUniformLocation(program, 'u_time');
+    const psiLocation = gl.getUniformLocation(program, 'u_psi');
+    const sliceLocation = gl.getUniformLocation(program, 'u_slice');
+    const colorModeLocation = gl.getUniformLocation(program, 'u_color_mode');
+    const mouseLocation = gl.getUniformLocation(program, 'u_mouse');
 
-    let colorMode = 0;
-    if (selectColor.value === 'potential') colorMode = 1;
-    else if (selectColor.value === 'normals') colorMode = 2;
-    gl.uniform1i(colorModeLocation, colorMode);
+    let mouseX = 0.5;
+    let mouseY = 0.2;
+    let isMouseDown = false;
 
-    gl.uniform2f(mouseLocation, mouseX, mouseY);
+    canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0) isMouseDown = true;
+    });
+    window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) isMouseDown = false;
+    });
+    window.addEventListener('blur', () => isMouseDown = false);
+    window.addEventListener('mousemove', (e) => {
+        if (!(e.buttons & 1)) isMouseDown = false;
+        if (!isMouseDown) return;
+        mouseX += e.movementX * 0.005;
+        mouseY = Math.max(-0.45, Math.min(0.45, mouseY - e.movementY * 0.005));
+    });
 
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    const sliderPsi = document.getElementById('slider-psi');
+    const valPsi = document.getElementById('val-psi');
+    const sliderSlice = document.getElementById('slider-slice');
+    const valSlice = document.getElementById('val-slice');
+    const selectColor = document.getElementById('select-color');
+    const hudSigma = document.getElementById('hud-sigma');
+
+    sliderPsi.addEventListener('input', (e) => {
+        valPsi.textContent = parseFloat(e.target.value).toFixed(2);
+        const psiVal = parseFloat(e.target.value);
+        const sigmaVal = (0.0381 + 0.02 * psiVal / 5.0).toFixed(4);
+        hudSigma.textContent = `σ = ${sigmaVal}`;
+    });
+
+    sliderSlice.addEventListener('input', (e) => {
+        valSlice.textContent = parseFloat(e.target.value).toFixed(2);
+    });
+
+    function resize() {
+        const displayWidth = canvas.clientWidth;
+        const displayHeight = canvas.clientHeight;
+        if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+            canvas.width = displayWidth;
+            canvas.height = displayHeight;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+    }
+
+    function render(time) {
+        resize();
+
+        gl.useProgram(program);
+        gl.enableVertexAttribArray(positionLocation);
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+        gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
+        gl.uniform1f(timeLocation, time * 0.001);
+        gl.uniform1f(psiLocation, parseFloat(sliderPsi.value));
+        gl.uniform1f(sliceLocation, parseFloat(sliderSlice.value));
+
+        let colorMode = 0;
+        if (selectColor.value === 'potential') colorMode = 1;
+        else if (selectColor.value === 'normals') colorMode = 2;
+        gl.uniform1i(colorModeLocation, colorMode);
+
+        gl.uniform2f(mouseLocation, mouseX, mouseY);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        requestAnimationFrame(render);
+    }
 
     requestAnimationFrame(render);
 }
 
-requestAnimationFrame(render);
+const canvas = document.getElementById('webgl-canvas');
+const gl = canvas.getContext('webgl');
+if (gl) {
+    startSurface(canvas, gl);
+} else {
+    document.getElementById('webgl-status').hidden = false;
+    for (const id of ['slider-psi', 'slider-slice', 'select-color']) {
+        document.getElementById(id).disabled = true;
+    }
+}
 
 // Draw convergence chart
 function drawConvergenceChart() {

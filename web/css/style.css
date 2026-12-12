@@ -301,3 +301,14 @@ body {
   #viewport-container { flex: none; height: 52vh; }
   #sidebar { width: 100%; height: auto; }
 }
+
+#webgl-status {
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: #12161f;
+}

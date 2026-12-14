@@ -184,20 +184,31 @@ function startSurface(canvas, gl) {
 
     let mouseX = 0.5;
     let mouseY = 0.2;
-    let isMouseDown = false;
+    let activePointer = null;
 
-    canvas.addEventListener('mousedown', (e) => {
-        if (e.button === 0) isMouseDown = true;
+    canvas.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary || e.button !== 0 || activePointer !== null) return;
+        activePointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
-    window.addEventListener('mouseup', (e) => {
-        if (e.button === 0) isMouseDown = false;
-    });
-    window.addEventListener('blur', () => isMouseDown = false);
-    window.addEventListener('mousemove', (e) => {
-        if (!(e.buttons & 1)) isMouseDown = false;
-        if (!isMouseDown) return;
-        mouseX += e.movementX * 0.005;
-        mouseY = Math.max(-0.45, Math.min(0.45, mouseY - e.movementY * 0.005));
+    function endDrag(e) {
+        if (activePointer?.id === e.pointerId) activePointer = null;
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('blur', () => activePointer = null);
+    window.addEventListener('pointermove', (e) => {
+        if (activePointer?.id !== e.pointerId) return;
+        if (!(e.buttons & 1)) {
+            activePointer = null;
+            return;
+        }
+        mouseX += (e.clientX - activePointer.x) * 0.005;
+        // Vertical swipes on touch screens belong to the page scroll.
+        if (e.pointerType !== 'touch') {
+            mouseY = Math.max(-0.45, Math.min(0.45, mouseY - (e.clientY - activePointer.y) * 0.005));
+        }
+        activePointer.x = e.clientX;
+        activePointer.y = e.clientY;
     });
 
     const sliderPsi = document.getElementById('slider-psi');

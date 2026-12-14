@@ -16,6 +16,9 @@ jobs:
           node-version: '24'
       - run: node --test src/test/viewer-input.test.cjs
 
+      - name: Replay horizontal orbit and vertical scroll on a touch viewport
+        run: node src/test/viewer-touch-browser.cjs
+
       - name: Verify the no-WebGL path in Chrome
         shell: bash
         run: |

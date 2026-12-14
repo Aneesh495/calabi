@@ -52,18 +52,19 @@ function startViewer({ webgl = true } = {}) {
         // Relay the canvas/control events that naturally bubble to window.
         if (target !== window) window.dispatchEvent(event);
     }
+    const mouse = { pointerId: 1, isPrimary: true, pointerType: 'mouse' };
     return {
-        canvas, window, psi, emit, controls,
+        mouse, canvas, window, psi, emit, controls,
         chartDraws, framesPending: frames.length,
         draw() { frames.shift()(0); return camera; },
-        drag() { emit(window, 'mousemove', { movementX: 20, movementY: 0, buttons: 1 }); },
+        drag() { emit(window, 'pointermove', { ...mouse, clientX: 20, clientY: 0, buttons: 1 }); },
     };
 }
 
 test('scrubbing the manifold slider does not rotate the canvas camera', () => {
     const view = startViewer();
     const original = view.draw();
-    view.emit(view.psi, 'mousedown', { button: 0 });
+    view.emit(view.psi, 'pointerdown', { ...view.mouse, button: 0, clientX: 0, clientY: 0 });
     view.psi.value = '1';
     view.emit(view.psi, 'input');
     view.drag();
@@ -73,10 +74,10 @@ test('scrubbing the manifold slider does not rotate the canvas camera', () => {
 test('only a primary canvas drag rotates, and losing focus cancels it', () => {
     const view = startViewer();
     const original = view.draw();
-    view.emit(view.canvas, 'mousedown', { button: 2 });
-    view.emit(view.window, 'mousemove', { movementX: 20, movementY: 0, buttons: 2 });
+    view.emit(view.canvas, 'pointerdown', { ...view.mouse, button: 2, clientX: 0, clientY: 0 });
+    view.emit(view.window, 'pointermove', { ...view.mouse, clientX: 20, clientY: 0, buttons: 2 });
     assert.deepEqual(view.draw(), original);
-    view.emit(view.canvas, 'mousedown', { button: 0 });
+    view.emit(view.canvas, 'pointerdown', { ...view.mouse, button: 0, clientX: 0, clientY: 0 });
     view.drag();
     assert.deepEqual(view.draw(), [0.6, 0.2]);
     view.emit(view.window, 'blur');
@@ -92,4 +93,30 @@ test('without WebGL the view explains the fallback and draws the reference chart
     assert.equal(view.controls['select-color'].disabled, true);
     assert.equal(view.chartDraws, 1);
     assert.equal(view.framesPending, 0);
+});
+
+test('primary touch rotates horizontally while cancellation and secondary touches do not', () => {
+    const view = startViewer();
+    assert.deepEqual(view.draw(), [0.5, 0.2]);
+    const primaryTouch = { pointerId: 7, isPrimary: true, pointerType: 'touch' };
+    const otherTouch = { pointerId: 8, isPrimary: false, pointerType: 'touch' };
+    view.emit(view.canvas, 'pointerdown', { ...primaryTouch, button: 0, clientX: 30, clientY: 35 });
+    view.emit(view.window, 'pointermove', { ...otherTouch, buttons: 1, clientX: 130, clientY: 100 });
+    assert.deepEqual(view.draw(), [0.5, 0.2]);
+    view.emit(view.window, 'pointermove', { ...primaryTouch, buttons: 1, clientX: 50, clientY: 40 });
+    assert.deepEqual(view.draw(), [0.6, 0.2]);
+    view.emit(view.window, 'pointercancel', primaryTouch);
+    view.emit(view.window, 'pointermove', { ...primaryTouch, buttons: 1, clientX: 80, clientY: 40 });
+    assert.deepEqual(view.draw(), [0.6, 0.2]);
+});
+
+test('mouse drag still changes elevation and releasing outside ends it', () => {
+    const view = startViewer();
+    assert.deepEqual(view.draw(), [0.5, 0.2]);
+    view.emit(view.canvas, 'pointerdown', { ...view.mouse, button: 0, clientX: 30, clientY: 30 });
+    view.emit(view.window, 'pointermove', { ...view.mouse, buttons: 1, clientX: 30, clientY: 50 });
+    assert.deepEqual(view.draw(), [0.5, 0.1]);
+    view.emit(view.window, 'pointerup', { ...view.mouse, button: 0 });
+    view.emit(view.window, 'pointermove', { ...view.mouse, buttons: 1, clientX: 80, clientY: 50 });
+    assert.deepEqual(view.draw(), [0.5, 0.1]);
 });

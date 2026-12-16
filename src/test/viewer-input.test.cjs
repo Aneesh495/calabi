@@ -17,7 +17,7 @@ function startViewer({ webgl = true } = {}) {
         },
     }, { get: (target, key) => target[key] ?? (() => ({})) });
     const canvas = new EventTarget();
-    Object.assign(canvas, { getContext: () => webgl ? gl : null, clientWidth: 800, clientHeight: 600 });
+    Object.assign(canvas, { setAttribute: () => {}, getContext: () => webgl ? gl : null, clientWidth: 800, clientHeight: 600 });
     const window = new EventTarget();
     const psi = Object.assign(new EventTarget(), { value: '0' });
     const chart = {
@@ -29,6 +29,7 @@ function startViewer({ webgl = true } = {}) {
     };
     const controls = {
         'webgl-status': { hidden: true },
+        'orbit-help': { hidden: true },
         'chart-convergence': chart,
         'webgl-canvas': canvas,
         'slider-psi': psi,
@@ -119,4 +120,21 @@ test('mouse drag still changes elevation and releasing outside ends it', () => {
     view.emit(view.window, 'pointerup', { ...view.mouse, button: 0 });
     view.emit(view.window, 'pointermove', { ...view.mouse, buttons: 1, clientX: 80, clientY: 50 });
     assert.deepEqual(view.draw(), [0.5, 0.1]);
+});
+
+test('keyboard can orbit the surface without hijacking other controls', () => {
+    const view = startViewer();
+    assert.equal(view.canvas.tabIndex, 0);
+    const initial = view.draw();
+    view.emit(view.psi, 'keydown', { key: 'ArrowRight' });
+    assert.deepEqual(view.draw(), initial);
+    for (const key of ['ArrowRight', 'ArrowUp']) {
+        const event = Object.assign(new Event('keydown', { cancelable: true }), { key });
+        view.canvas.dispatchEvent(event);
+        assert.equal(event.defaultPrevented, true);
+    }
+    assert.ok(view.draw()[0] > initial[0]);
+    for (let i = 0; i < 20; i++) view.emit(view.canvas, 'keydown', { key: 'ArrowUp' });
+    assert.equal(view.draw()[1], 0.45);
+    assert.equal(startViewer({ webgl: false }).canvas.tabIndex, undefined);
 });

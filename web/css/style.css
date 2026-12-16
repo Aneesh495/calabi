@@ -112,6 +112,11 @@ body {
     display: block;
 }
 
+#webgl-canvas:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -3px;
+}
+
 #viewport-overlay {
     position: absolute;
     top: 16px;

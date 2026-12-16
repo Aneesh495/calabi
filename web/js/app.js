@@ -186,6 +186,26 @@ function startSurface(canvas, gl) {
     let mouseY = 0.2;
     let activePointer = null;
 
+    function moveCamera(dx, dy) {
+        mouseX += dx;
+        mouseY = Math.max(-0.45, Math.min(0.45, mouseY + dy));
+    }
+
+    canvas.tabIndex = 0;
+    canvas.setAttribute('aria-describedby', 'orbit-help');
+    document.getElementById('orbit-help').hidden = false;
+    canvas.addEventListener('keydown', (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const step = 0.05;
+        switch (e.key) {
+            case 'ArrowLeft': moveCamera(-step, 0); break;
+            case 'ArrowRight': moveCamera(step, 0); break;
+            case 'ArrowUp': moveCamera(0, step); break;
+            case 'ArrowDown': moveCamera(0, -step); break;
+            default: return;
+        }
+        e.preventDefault();
+    });
     canvas.addEventListener('pointerdown', (e) => {
         if (!e.isPrimary || e.button !== 0 || activePointer !== null) return;
         activePointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -202,11 +222,9 @@ function startSurface(canvas, gl) {
             activePointer = null;
             return;
         }
-        mouseX += (e.clientX - activePointer.x) * 0.005;
         // Vertical swipes on touch screens belong to the page scroll.
-        if (e.pointerType !== 'touch') {
-            mouseY = Math.max(-0.45, Math.min(0.45, mouseY - (e.clientY - activePointer.y) * 0.005));
-        }
+        moveCamera((e.clientX - activePointer.x) * 0.005,
+            e.pointerType === 'touch' ? 0 : (activePointer.y - e.clientY) * 0.005);
         activePointer.x = e.clientX;
         activePointer.y = e.clientY;
     });

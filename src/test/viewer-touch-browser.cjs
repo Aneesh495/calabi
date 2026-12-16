@@ -87,6 +87,24 @@ browser.stdio[4].setEncoding('utf8').on('data',data=>{
   const action=await val("getComputedStyle(document.querySelector('#webgl-canvas')).touchAction");
   assert.match(action,/pan-y/);
   console.log('Real Chromium touch: horizontal swipe rotated, vertical swipe scrolled without rotating; '+action);
+  // Start from the preceding link and tab into the canvas in document order.
+  await val("document.querySelector('.preview-context a').focus()");
+  const key=(type,key,code,windowsVirtualKeyCode)=>s('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode});
+  async function press(name, code) {
+    await key('keyDown',name,name,code);
+    await key('keyUp',name,name,code);
+  }
+  await press('Tab',9);
+  assert.equal(await val('document.activeElement.id'),'webgl-canvas');
+  assert.equal(await val("document.activeElement.matches(':focus-visible')"),true);
+  const keyboardStart=await val('window.cameraForTest.slice()');
+  await press('ArrowRight',39);
+  await press('ArrowUp',38);
+  await poll(`window.cameraForTest[0]>${keyboardStart[0]} && window.cameraForTest[1]>${keyboardStart[1]}`);
+  await press('Tab',9);
+  assert.equal(await val('document.activeElement.id'),'slider-psi');
+  console.log('Real Chromium keyboard: Tab focused the surface, arrows orbited, Tab continued to the slider.');
+
 })().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => browser.kill());
 setTimeout(() => {
     if (!closed) {

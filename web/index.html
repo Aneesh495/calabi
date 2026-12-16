@@ -22,7 +22,7 @@
 
         <main id="main-content">
             <div id="viewport-container">
-                <canvas id="webgl-canvas"></canvas>
+                <canvas id="webgl-canvas" aria-label="Quintic surface"></canvas>
                 <p id="webgl-status" role="status" hidden>
                     The interactive surface needs WebGL. The reference convergence chart
                     and mathematical data are still available.
@@ -50,6 +50,7 @@
             <aside id="sidebar">
                 <section class="panel">
                     <h2>Manifold Controls</h2>
+                    <p id="orbit-help" class="hint" hidden>Drag to orbit, or focus the surface and use the arrow keys.</p>
                     <div class="control-group">
                         <label for="slider-psi">Dwork Parameter ψ: <span id="val-psi">0.00</span></label>
                         <input type="range" id="slider-psi" min="0.0" max="4.9" step="0.05" value="0.0">

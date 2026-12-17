@@ -150,17 +150,22 @@ def compute_instantons(order=4):
         nk = round((ak - div_sum) / (k ** 3))
         n_counts[k] = nk
 
-    print(f"\n  Extracted Instanton Numbers n_d:")
-    print(f"    n_1 (Lines)          = {n_counts[1]} (Expected: 2875)")
-    print(f"    n_2 (Conics)         = {n_counts[2]} (Expected: 609250)")
-    print(f"    n_3 (Twisted Cubics) = {n_counts[3]} (Expected: 317206375)")
-    print(f"    n_4 (Quartics)       = {n_counts[4]} (Expected: 242467530000)")
+    print("\n  Extracted Instanton Numbers n_d:")
+    known = (
+        ("Lines", 2875),
+        ("Conics", 609250),
+        ("Twisted Cubics", 317206375),
+        ("Quartics", 242467530000),
+    )
+    for degree, value in enumerate(n_counts[1:], 1):
+        if degree <= len(known):
+            name, expected = known[degree - 1]
+            print(f"    n_{degree} ({name}) = {value} (Expected: {expected})")
+            assert value == expected, f"n_{degree}: expected {expected}, got {value}"
+        else:
+            print(f"    n_{degree} = {value} (not independently checked)")
+    print("\n[OK] Computed invariants within the reference range match exactly.")
 
-    assert n_counts[1] == 2875
-    assert n_counts[2] == 609250
-    assert n_counts[3] == 317206375
-    assert n_counts[4] == 242467530000
-    print("\n[OK] All Gromov-Witten invariants verified with 100% precision.")
 
 if __name__ == "__main__":
     verify_coefficients()

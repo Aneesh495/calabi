@@ -4,13 +4,14 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 
-function startViewer({ webgl = true } = {}) {
+function startViewer({ webgl = true, compile = true, link = true } = {}) {
     const frames = [];
     let camera;
     let chartDraws = 0;
     const gl = new Proxy({
-        getShaderParameter: () => true,
-        getProgramParameter: () => true,
+        getShaderParameter: () => compile,
+        getProgramParameter: () => link,
+        attachShader: (_, shader) => assert.ok(shader, "cannot attach a missing shader"),
         getUniformLocation: (_, name) => name,
         uniform2f: (name, x, y) => {
             if (name === 'u_mouse') camera = [x, y];
@@ -138,3 +139,16 @@ test('keyboard can orbit the surface without hijacking other controls', () => {
     assert.equal(view.draw()[1], 0.45);
     assert.equal(startViewer({ webgl: false }).canvas.tabIndex, undefined);
 });
+
+for (const failingPhase of ['compile', 'link']) {
+    test(`WebGL ${failingPhase} failure leaves reference content available`, () => {
+        const view = startViewer({ [failingPhase]: false });
+        assert.equal(view.controls['webgl-status'].hidden, false);
+        assert.match(view.controls['webgl-status'].textContent, /could not start/);
+        for (const id of ['slider-psi', 'slider-slice', 'select-color']) {
+            assert.equal(view.controls[id].disabled, true);
+        }
+        assert.equal(view.chartDraws, 1);
+        assert.equal(view.framesPending, 0);
+    });
+}

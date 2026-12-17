@@ -105,6 +105,51 @@ browser.stdio[4].setEncoding('utf8').on('data',data=>{
   assert.equal(await val('document.activeElement.id'),'slider-psi');
   console.log('Real Chromium keyboard: Tab focused the surface, arrows orbited, Tab continued to the slider.');
 
+
+  const failing = await send('Target.createTarget',{url:'about:blank'});
+  const attached = await send('Target.attachToTarget',{targetId:failing.targetId,flatten:true});
+  const f = (method,params)=>send(method,params,attached.sessionId);
+  await f('Page.enable');
+  await f('Page.addScriptToEvaluateOnNewDocument',{source:`
+    const compile = WebGLRenderingContext.prototype.getShaderParameter;
+    WebGLRenderingContext.prototype.getShaderParameter = function(shader, query) {
+      if (query === this.COMPILE_STATUS) {
+        window.compileFailureInjected = true;
+        return false;
+      }
+      return compile.call(this,shader,query);
+    };
+    const paint = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function(...args) {
+      if (this.canvas.id === 'chart-convergence') window.referenceChartDrawn = true;
+      return paint.apply(this,args);
+    };
+  `});
+  await f('Page.navigate',{url:pathToFileURL(resolve(__dirname,'../../web/index.html')).href});
+  const fallback = await f('Runtime.evaluate',{expression:`
+    new Promise(resolve => {
+      const state = () => ({
+        injected: !!window.compileFailureInjected,
+        fallback: document.getElementById('webgl-status')?.hidden === false,
+        disabled: ['slider-psi','slider-slice','select-color']
+          .every(id => document.getElementById(id)?.disabled === true),
+        chart: !!window.referenceChartDrawn,
+      });
+      let frames = 0;
+      function check() {
+        const current = state();
+        if ((current.injected && current.fallback && current.disabled && current.chart) || ++frames > 90) {
+          resolve(current);
+        } else {
+          requestAnimationFrame(check);
+        }
+      }
+      check();
+    })`,returnByValue:true,awaitPromise:true});
+  assert.ok(!fallback.exceptionDetails,JSON.stringify(fallback.exceptionDetails));
+  assert.deepEqual(fallback.result.value,{injected:true,fallback:true,disabled:true,chart:true});
+  console.log('Real Chromium shader failure: fallback visible, controls disabled, reference chart drawn.');
+
 })().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => browser.kill());
 setTimeout(() => {
     if (!closed) {

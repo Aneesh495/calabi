@@ -13,3 +13,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: make native
       - run: make -C c run
+      - run: python3 -m unittest discover -s python -v

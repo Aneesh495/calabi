@@ -423,6 +423,41 @@ cd calabi
 cd c && make && ./bench_c && cd ..
 ```
 
+### Try the prebuilt Linux x86-64 C library
+
+The [native Linux preview](https://github.com/Aneesh495/calabi/releases/tag/v0.1.0-native-linux-preview)
+contains the C header and shared library, not the Kotlin/JVM application. Download
+`calabi-native-linux-x86_64.tar.gz` and `SHA256SUMS` to the same directory.
+Verify and extract the archive:
+
+```sh
+sha256sum -c SHA256SUMS
+tar -xzf calabi-native-linux-x86_64.tar.gz
+cd calabi-native-linux-x86_64
+```
+
+From that directory, compile a consumer against the packaged header and library:
+
+```sh
+cat > example.c <<'EOF'
+#include <stdio.h>
+#include "calabi_simd.h"
+
+int main(void) {
+    const double real[] = {3.0}, imag[] = {4.0};
+    const double metric[] = {2.0, 0.0};
+    const double norm = calabi_simd_section_norm(real, imag, metric, 1);
+    printf("%.1f\n", norm);
+    return norm == 50.0 ? 0 : 1;
+}
+EOF
+cc -Iinclude example.c -Llib -lcalabi_simd -lm -o example
+LD_LIBRARY_PATH="$PWD/lib" ./example
+```
+
+Expected output: `50.0`. This checks that the downloaded library loads and
+evaluates the one-element Hermitian form (2(3^2 + 4^2)) correctly.
+
 ---
 
 ## References

@@ -43,9 +43,10 @@ def verify_coefficients():
     print("\n[OK] Combinatorial coefficients match analytical values identically.")
 
 def multiply_series(a, b, order):
+    """Multiply finite coefficient lists, treating missing terms as zero."""
     c = [0.0] * (order + 1)
-    for i in range(order + 1):
-        for j in range(order + 1 - i):
+    for i in range(min(order + 1, len(a))):
+        for j in range(min(order + 1 - i, len(b))):
             c[i + j] += a[i] * b[j]
     return c
 
@@ -53,21 +54,18 @@ def invert_series(a, order):
     b = [0.0] * (order + 1)
     b[0] = 1.0 / a[0]
     for n in range(1, order + 1):
-        s = sum(a[k] * b[n - k] for k in range(1, n + 1))
+        s = sum(a[k] * b[n - k] for k in range(1, min(n + 1, len(a))))
         b[n] = -s / a[0]
     return b
 
 def substitute_series(f, g, order):
+    """Compose finite polynomials with outer coefficients in ascending order."""
+    # Horner evaluation keeps higher outer terms that contribute to lower
+    # output degrees when the inner polynomial has a nonzero constant.
     res = [0.0] * (order + 1)
-    res[0] = f[0]
-    g_pow = [0.0] * (order + 1)
-    g_pow[0] = 1.0
-    for n in range(1, order + 1):
-        g_pow = multiply_series(g_pow, g, order)
-        if n < len(f):
-            fn = f[n]
-            for k in range(order + 1):
-                res[k] += fn * g_pow[k]
+    for coefficient in reversed(f):
+        res = multiply_series(res, g, order)
+        res[0] += coefficient
     return res
 
 def compute_instantons(order=4):

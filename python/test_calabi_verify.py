@@ -29,3 +29,32 @@ class TruncatedSeries(unittest.TestCase):
         from calabi_verify import substitute_series
         self.assertEqual(substitute_series([0, 0, 0, 1], [2, 1], 2), [8, 12, 6])
         self.assertEqual(substitute_series([3, 2], [0, 1], 4), [3, 2, 0, 0, 0])
+
+class OptimizedVerification(unittest.TestCase):
+    def test_invalid_coefficient_fails_even_when_assertions_are_disabled(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        result = subprocess.run(
+            [sys.executable, "-O", "-c",
+             "import calabi_verify as c; c.c_n = lambda n: 0; c.verify_coefficients()"],
+            cwd=Path(__file__).resolve().parent, capture_output=True, text=True, timeout=10,
+        )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("c_0: expected 1, got 0", result.stderr)
+        self.assertNotIn("[OK]", result.stdout)
+
+    def test_invalid_instanton_fails_even_when_assertions_are_disabled(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        result = subprocess.run(
+            [sys.executable, "-O", "-c",
+             "import calabi_verify as c; c.round = lambda n: 0; c.compute_instantons(1)"],
+            cwd=Path(__file__).resolve().parent, capture_output=True, text=True, timeout=10,
+        )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("n_1: expected 2875, got 0", result.stderr)
+        self.assertNotIn("[OK]", result.stdout)

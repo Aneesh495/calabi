@@ -24,6 +24,10 @@ def d_n(n):
     h_diff = harmonic(5 * n) - harmonic(n)
     return 5 * cn * h_diff
 
+def require_equal(label, actual, expected):
+    if actual != expected:
+        raise AssertionError(f"{label}: expected {expected}, got {actual}")
+
 def verify_coefficients():
     print("=======================================================")
     print("  Python Verification: Picard-Fuchs Series Expansion   ")
@@ -33,13 +37,13 @@ def verify_coefficients():
         val_d = d_n(n) if n > 0 else 0
         print(f"  n={n}: c_{n} = {val_c:<15} d_{n} = {val_d}")
 
-    # Ground truth checks
-    assert c_n(0) == 1
-    assert c_n(1) == 120
-    assert c_n(2) == 113400
-    assert c_n(3) == 168168000
-    assert d_n(1) == 770
-    assert d_n(2) == 810225
+    # These checks must also run under python -O.
+    for label, fn, cases in (
+        ("c", c_n, (1, 120, 113400, 168168000)),
+        ("d", d_n, (0, 770, 810225)),
+    ):
+        for degree, expected in enumerate(cases):
+            require_equal(f"{label}_{degree}", fn(degree), expected)
     print("\n[OK] Combinatorial coefficients match analytical values identically.")
 
 def multiply_series(a, b, order):
@@ -159,7 +163,7 @@ def compute_instantons(order=4):
         if degree <= len(known):
             name, expected = known[degree - 1]
             print(f"    n_{degree} ({name}) = {value} (Expected: {expected})")
-            assert value == expected, f"n_{degree}: expected {expected}, got {value}"
+            require_equal(f"n_{degree}", value, expected)
         else:
             print(f"    n_{degree} = {value} (not independently checked)")
     print("\n[OK] Computed invariants within the reference range match exactly.")

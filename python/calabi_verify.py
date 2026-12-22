@@ -73,6 +73,8 @@ def substitute_series(f, g, order):
     return res
 
 def compute_instantons(order=4):
+    if type(order) is not int or order < 1:
+        raise ValueError("order must be a positive integer")
     print("\n=======================================================")
     print("  Python Verification: Mirror Map Series Reversion     ")
     print("=======================================================")

@@ -6,6 +6,13 @@ from calabi_verify import compute_instantons
 
 
 class InstantonVerification(unittest.TestCase):
+    def test_empty_or_invalid_order_cannot_claim_verified_invariants(self):
+        for order in (0, -1, True, 1.5):
+            with self.subTest(order=order), redirect_stdout(io.StringIO()) as output:
+                with self.assertRaisesRegex(ValueError, "positive integer"):
+                    compute_instantons(order)
+                self.assertNotIn("[OK]", output.getvalue())
+
     def test_lower_requested_orders_use_only_computed_degrees(self):
         for order in (1, 2, 3, 4):
             with self.subTest(order=order), redirect_stdout(io.StringIO()) as output:

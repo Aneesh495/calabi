@@ -13,6 +13,18 @@ class InstantonVerification(unittest.TestCase):
                     compute_instantons(order)
                 self.assertNotIn("[OK]", output.getvalue())
 
+    def test_series_multiplication_keeps_large_integer_low_bits(self):
+        from calabi_verify import multiply_series, invert_series
+        from fractions import Fraction
+        self.assertEqual(multiply_series([2**60 + 1], [1], 0), [2**60 + 1])
+        self.assertEqual(invert_series([3, -1], 3),
+                         [Fraction(1, 3), Fraction(1, 9), Fraction(1, 27), Fraction(1, 81)])
+
+    def test_higher_degree_uses_exact_integral_invariants(self):
+        with redirect_stdout(io.StringIO()) as output:
+            compute_instantons(6)
+        self.assertIn("n_6 = 248249742118022000", output.getvalue())
+
     def test_lower_requested_orders_use_only_computed_degrees(self):
         for order in (1, 2, 3, 4):
             with self.subTest(order=order), redirect_stdout(io.StringIO()) as output:

@@ -113,7 +113,7 @@ def compute_instantons(order=4):
 
     print(f"  Inverse mirror map z(q):")
     for k in range(1, 5):
-        print(f"    z_{k} = {float(z_series[k]):.6f}")
+        print(f"    z_{k} = {z_series[k]}")
 
     # dz/dq
     dz_dq = [(k + 1) * z_series[k + 1] for k in range(order + 1)]
@@ -142,9 +142,9 @@ def compute_instantons(order=4):
     cttt = [5 * x for x in cttt]
 
     print(f"\n  Topological Yukawa Coupling C_{{ttt}}(q):")
-    print(f"    C_0 = {float(cttt[0]):.4f} (Classical intersection number = 5)")
+    print(f"    C_0 = {cttt[0]} (Classical intersection number = 5)")
     for k in range(1, order + 1):
-        print(f"    A_{k} = {float(cttt[k]):.1f}")
+        print(f"    A_{k} = {cttt[k]}")
 
     # Mobius inversion
     n_counts = [0] * (order + 1)

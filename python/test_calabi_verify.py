@@ -24,6 +24,9 @@ class InstantonVerification(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output:
             compute_instantons(6)
         self.assertIn("n_6 = 248249742118022000", output.getvalue())
+        # Divisor sum reconstructed independently from the printed invariants.
+        exact_a6 = 2875 + 8 * 609250 + 27 * 317206375 + 216 * 248249742118022000
+        self.assertIn(f"A_6 = {exact_a6}\n", output.getvalue())
 
     def test_lower_requested_orders_use_only_computed_degrees(self):
         for order in (1, 2, 3, 4):

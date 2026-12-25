@@ -80,3 +80,27 @@ class OptimizedVerification(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("n_1: expected 2875, got 0", result.stderr)
         self.assertNotIn("[OK]", result.stdout)
+
+class SeriesDomainTests(unittest.TestCase):
+    def test_nonnegative_integral_truncation_is_required(self):
+        from calabi_verify import multiply_series, invert_series, substitute_series
+        for order in (-1, True, 1.5):
+            for fn, args in ((multiply_series,([1],[1])),(invert_series,([1],)),
+                             (substitute_series,([1],[1]))):
+                with self.subTest(fn=fn.__name__, order=order), self.assertRaisesRegex(ValueError,"nonnegative integer"):
+                    fn(*args,order)
+        self.assertEqual(multiply_series([],[],0),[0])
+
+    def test_inverse_requires_nonzero_constant(self):
+        from calabi_verify import invert_series
+        for series in ([],[0],[0,1]):
+            with self.subTest(series=series), self.assertRaisesRegex(ValueError,"nonzero constant"):
+                invert_series(series,3)
+
+    def test_degrees_are_nonnegative_integers(self):
+        from calabi_verify import c_n, d_n, harmonic
+        for f in (c_n,d_n,harmonic):
+            for degree in (-1,True,1.5):
+                with self.subTest(fn=f.__name__,degree=degree), self.assertRaisesRegex(ValueError,"nonnegative integer"):
+                    f(degree)
+        self.assertEqual((c_n(0),d_n(0),harmonic(0)),(1,0,0))

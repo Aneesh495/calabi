@@ -7,13 +7,20 @@ Picard-Fuchs Picard-Fuchs differential system, and Gromov-Witten invariants.
 import math
 from fractions import Fraction
 
+def nonnegative_integer(value, label):
+    if type(value) is not int or value < 0:
+        raise ValueError(f"{label} must be a nonnegative integer")
+
+
 def factorial(n):
     return math.factorial(n)
 
 def c_n(n):
+    nonnegative_integer(n, "degree")
     return factorial(5 * n) // (factorial(n) ** 5)
 
 def harmonic(n):
+    nonnegative_integer(n, "degree")
     s = Fraction(0, 1)
     for k in range(1, n + 1):
         s += Fraction(1, k)
@@ -48,6 +55,7 @@ def verify_coefficients():
 
 def multiply_series(a, b, order):
     """Multiply finite coefficient lists, treating missing terms as zero."""
+    nonnegative_integer(order, "order")
     c = [0] * (order + 1)
     for i in range(min(order + 1, len(a))):
         for j in range(min(order + 1 - i, len(b))):
@@ -55,6 +63,9 @@ def multiply_series(a, b, order):
     return c
 
 def invert_series(a, order):
+    nonnegative_integer(order, "order")
+    if not a or a[0] == 0:
+        raise ValueError("series inverse requires a nonzero constant term")
     b = [0] * (order + 1)
     b[0] = Fraction(1, 1) / Fraction(a[0])
     for n in range(1, order + 1):
@@ -64,6 +75,7 @@ def invert_series(a, order):
 
 def substitute_series(f, g, order):
     """Compose finite polynomials with outer coefficients in ascending order."""
+    nonnegative_integer(order, "order")
     # Horner evaluation keeps higher outer terms that contribute to lower
     # output degrees when the inner polynomial has a nonzero constant.
     res = [0] * (order + 1)

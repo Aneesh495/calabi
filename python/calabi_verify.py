@@ -64,6 +64,10 @@ def multiply_series(a, b, order):
 
 def invert_series(a, order):
     nonnegative_integer(order, "order")
+    # Fraction multiplication with a float otherwise falls back to binary
+    # floating arithmetic before the next coefficient is converted back.
+    # Interpret each supplied coefficient as its exact represented rational.
+    a = [Fraction(coefficient) for coefficient in a[:order + 1]]
     if not a or a[0] == 0:
         raise ValueError("series inverse requires a nonzero constant term")
     b = [0] * (order + 1)

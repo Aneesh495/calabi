@@ -4,6 +4,16 @@
 #include "calabi_simd.h"
 
 int main(void) {
+    // PSD Hermitian matrix: large rank-one cancellation plus an independent unit.
+    const double m = 0x1p56;
+    const double s[] = {1.0, 1.0, 1.0}, z[] = {0.0, 0.0, 0.0};
+    const double h[] = {m,0, 0,0, -m,0, 0,0, 1,0, 0,0, -m,0, 0,0, m,0};
+    const double hp[] = {1,0, 0,0, 0,0, 0,0, m,0, -m,0, 0,0, -m,0, m,0};
+    if (calabi_simd_section_norm(s,z,h,3) != 1.0 ||
+        calabi_simd_section_norm(s,z,hp,3) != 1.0) {
+        fprintf(stderr, "PSD section norm lost its unit residual under permutation\n");
+        return 1;
+    }
     // An output buffer can be reused; both the real and imaginary parts must be overwritten.
     const double a[] = {1.0, 2.0, 0.0, 0.0, 0.0, 0.0, -2.0, 1.0};
     const double b[] = {3.0, -1.0, 4.0, 0.0, 1.0, 1.0, 2.0, -3.0};

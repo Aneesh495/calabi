@@ -15,7 +15,7 @@ double calabi_simd_section_norm(
     const double *h_inv,
     size_t n
 ) {
-    double total = 0.0;
+    double total = 0.0, correction = 0.0;
 
     for (size_t a = 0; a < n; ++a) {
         double sa_r = s_re[a];
@@ -34,11 +34,19 @@ double calabi_simd_section_norm(
             double prod_r = sa_r * sb_r - sa_i * sb_i;
             double prod_i = sa_r * sb_i + sa_i * sb_r;
 
-            total += (prod_r * hr - prod_i * hi);
+            double term = prod_r * hr - prod_i * hi;
+            double next = total + term;
+            if (isfinite(total) && isfinite(term) && isfinite(next)) {
+                correction += fabs(total) >= fabs(term)
+                    ? (total - next) + term : (term - next) + total;
+            } else {
+                correction = 0.0;
+            }
+            total = next;
         }
     }
 
-    return total;
+    return isfinite(total) ? total + correction : total;
 }
 
 void calabi_simd_accumulate_donaldson(

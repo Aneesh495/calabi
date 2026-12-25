@@ -104,3 +104,11 @@ class SeriesDomainTests(unittest.TestCase):
                 with self.subTest(fn=f.__name__,degree=degree), self.assertRaisesRegex(ValueError,"nonnegative integer"):
                     f(degree)
         self.assertEqual((c_n(0),d_n(0),harmonic(0)),(1,0,0))
+
+    def test_inverse_never_rounds_represented_rational_coefficients(self):
+        from fractions import Fraction
+        from calabi_verify import invert_series
+        actual=invert_series([1.0,0.1],4)
+        exact=Fraction(0.1)
+        self.assertEqual(actual,[(-exact)**n for n in range(5)])
+        self.assertTrue(all(isinstance(v,Fraction) for v in actual))

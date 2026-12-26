@@ -136,6 +136,25 @@ class ComplexTest {
     }
 
     @Test
+    fun testPrincipalLogAtFiniteMagnitudeExtremes() {
+        for (scale in listOf(Double.MIN_VALUE, Double.MAX_VALUE)) {
+            for (realSign in listOf(-1.0, 1.0)) {
+                for (imagSign in listOf(-1.0, 1.0)) {
+                    val z = Complex(realSign * scale, imagSign * scale)
+                    val result = z.ln()
+                    // Equal magnitudes give |z| = sqrt(2) * scale exactly.
+                    assertEquals(kotlin.math.ln(scale) + kotlin.math.ln(2.0) / 2.0,
+                        result.re, 2e-13)
+                    val angle = if (realSign > 0.0) PI / 4.0 else 3.0 * PI / 4.0
+                    assertEquals(imagSign * angle, result.im, 1e-15)
+                }
+            }
+        }
+        assertEquals(kotlin.math.ln(5.0), Complex(3.0, 4.0).ln().re, 1e-15)
+        assertThrows<IllegalArgumentException> { Complex.ZERO.ln() }
+    }
+
+    @Test
     fun testDivisionByZeroThrows() {
         val a = Complex(1.0, 2.0)
         assertThrows<IllegalArgumentException> {

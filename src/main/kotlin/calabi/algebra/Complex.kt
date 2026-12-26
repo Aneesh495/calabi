@@ -129,7 +129,14 @@ data class Complex(
     fun ln(): Complex {
         val r = abs()
         require(r > 0.0) { "Logarithm of zero" }
-        return Complex(kotlin.math.ln(r), arg())
+        // Even when the components are finite, the modulus can overflow,
+        // or rounding a subnormal modulus can destroy the logarithm's accuracy.
+        val scale = max(kotlin.math.abs(re), kotlin.math.abs(im))
+        val logRadius = if (scale.isFinite() && (r.isInfinite() || r < java.lang.Double.MIN_NORMAL)) {
+            val ratio = min(kotlin.math.abs(re), kotlin.math.abs(im)) / scale
+            kotlin.math.ln(scale) + 0.5 * kotlin.math.ln1p(ratio * ratio)
+        } else kotlin.math.ln(r)
+        return Complex(logRadius, arg())
     }
 
     /**

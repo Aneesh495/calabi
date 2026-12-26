@@ -26,5 +26,5 @@ jobs:
         with:
           distribution: temurin
           java-version: '23'
-      - name: Exercise the actual Kotlin rational and complex arithmetic suites
-        run: ./gradlew --no-daemon test --tests 'calabi.algebra.RationalTest' --tests 'calabi.algebra.ComplexTest' --tests 'calabi.algebra.MultiIndexOrderingTest'
+      - name: Exercise native Kotlin arithmetic and differential-form orientation
+        run: ./gradlew --no-daemon test --tests 'calabi.algebra.RationalTest' --tests 'calabi.algebra.ComplexTest' --tests 'calabi.algebra.MultiIndexOrderingTest' --tests 'calabi.geometry.DifferentialFormTest'

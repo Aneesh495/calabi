@@ -27,4 +27,4 @@ jobs:
           distribution: temurin
           java-version: '23'
       - name: Exercise native Kotlin arithmetic and differential-form orientation
-        run: ./gradlew --no-daemon test --tests 'calabi.algebra.RationalTest' --tests 'calabi.algebra.ComplexTest' --tests 'calabi.algebra.MultiIndexOrderingTest' --tests 'calabi.geometry.DifferentialFormTest'
+        run: ./gradlew --no-daemon test --tests 'calabi.algebra.RationalTest' --tests 'calabi.algebra.ComplexTest' --tests 'calabi.algebra.MultiIndexOrderingTest' --tests 'calabi.geometry.DifferentialFormTest' --tests 'calabi.algebra.StudyMatrixTest'

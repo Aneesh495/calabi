@@ -71,6 +71,17 @@ class ComplexTest {
     }
 
     @Test
+    fun testMinimumIntegerExponentUsesFullMagnitude() {
+        for (base in listOf(Complex.ONE, -Complex.ONE, Complex.I, -Complex.I)) {
+            assertEquals(Complex.ONE, base.pow(Int.MIN_VALUE))
+        }
+        assertEquals(-Complex.I, Complex.I.pow(Int.MAX_VALUE))
+        assertEquals(Complex.I, Complex.I.pow(-3))
+        assertEquals(Complex.ONE, Complex.ZERO.pow(0))
+        assertThrows<IllegalArgumentException> { Complex.ZERO.pow(-1) }
+    }
+
+    @Test
     fun testRootsOfUnity() {
         val roots5 = Complex.rootsOfUnity(5)
         assertEquals(5, roots5.size)

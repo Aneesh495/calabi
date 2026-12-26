@@ -94,6 +94,22 @@ class ComplexTest {
     }
 
     @Test
+    fun testDivisionAndInverseAcrossRepresentableScales() {
+        for (scale in listOf(1e-200, 1e200)) {
+            val z = Complex(3.0 * scale, 4.0 * scale)
+            val w = Complex(scale, -2.0 * scale)
+            val quotient = z / w
+            assertEquals(-1.0, quotient.re, 1e-12)
+            assertEquals(2.0, quotient.im, 1e-12)
+            val reciprocal = Complex(scale, scale).inv()
+            assertEquals(0.5, reciprocal.re * scale, 1e-12)
+            assertEquals(-0.5, reciprocal.im * scale, 1e-12)
+        }
+        val same = Complex(Double.MAX_VALUE, Double.MAX_VALUE)
+        assertEquals(Complex.ONE, same / same)
+    }
+
+    @Test
     fun testDivisionByZeroThrows() {
         val a = Complex(1.0, 2.0)
         assertThrows<IllegalArgumentException> {

@@ -127,4 +127,20 @@ class RationalTest {
         assertEquals(0, determinant.smallPrimeResidue(3))
         assertEquals(3, determinant.smallPrimeResidue(5))
     }
+
+    @Test
+    fun rationalDoubleConversionUsesExactBinaryRounding() {
+        val two53 = BigInteger.ONE.shiftLeft(53)
+        val two54 = BigInteger.ONE.shiftLeft(54)
+        val two1075 = BigInteger.ONE.shiftLeft(1075)
+        assertEquals(Math.nextDown(1.0), Rational.of(two53.add(BigInteger.ONE), two53.add(BigInteger.TWO)).toDouble())
+        assertEquals(1.0, Rational.of(two53.add(BigInteger.ONE), two53).toDouble())
+        assertEquals(Math.nextUp(1.0), Rational.of(two54.add(BigInteger.valueOf(3)), two54).toDouble())
+        assertEquals(0L, Rational.of(BigInteger.ONE, two1075).toDouble().toRawBits())
+        assertEquals(Long.MIN_VALUE, Rational.of(BigInteger.ONE.negate(), two1075).toDouble().toRawBits())
+        assertEquals(2L, Rational.of(BigInteger.valueOf(3), two1075).toDouble().toRawBits())
+        val overflowTie = BigInteger.ONE.shiftLeft(1024).subtract(BigInteger.ONE.shiftLeft(970))
+        assertEquals(Double.POSITIVE_INFINITY, Rational.of(overflowTie, BigInteger.ONE).toDouble())
+        assertEquals(Double.MAX_VALUE, Rational.of(overflowTie.subtract(BigInteger.ONE), BigInteger.ONE).toDouble())
+    }
 }

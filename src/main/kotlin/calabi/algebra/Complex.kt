@@ -167,17 +167,19 @@ data class Complex(
     fun pow(n: Int): Complex {
         if (n == 0) return ONE
         // Widen before taking the magnitude: -Int.MIN_VALUE overflows Int.
-        var base = this
+        // Invert first for negative powers: an unrepresentable positive
+        // power can have a representable subnormal reciprocal.
+        var base = if (n < 0) this.inv() else this
         var exp = kotlin.math.abs(n.toLong())
         var result = ONE
         while (exp > 0) {
             if ((exp and 1L) == 1L) {
                 result *= base
             }
-            base *= base
             exp = exp shr 1
+            if (exp > 0) base *= base
         }
-        return if (n < 0) ONE / result else result
+        return result
     }
 
     /**

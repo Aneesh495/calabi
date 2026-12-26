@@ -7,6 +7,18 @@ import kotlin.test.assertTrue
 
 class MultiIndexOrderingTest {
     @Test
+    fun fermatDegreeZeroCombinesEqualMonomials() {
+        for (n in 1..6) {
+            val p = Polynomial.fermat(n, 0)
+            assertEquals(mapOf(MultiIndex(IntArray(n)) to Complex.ofReal(n.toDouble())), p.terms)
+            assertEquals(Complex.ofReal(n.toDouble()), p.evaluate(List(n) { Complex.ONE }))
+            assertEquals(n, Polynomial.fermat(n, 2).terms.size)
+        }
+        assertEquals(Polynomial.zero(0), Polynomial.fermat(0, 0))
+        assertThrows<IllegalArgumentException> { Polynomial.fermat(-1, 0) }
+        assertThrows<IllegalArgumentException> { Polynomial.fermat(0, -1) }
+    }
+    @Test
     fun mixedArityHasTotalOrderConsistentWithEquality() {
         val vectors = listOf(
             MultiIndex.of(), MultiIndex.of(0), MultiIndex.of(0, 0),

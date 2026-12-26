@@ -251,8 +251,12 @@ data class Complex(
     }
 
     override fun compareTo(other: Complex): Int {
-        val c = re.compareTo(other.re)
-        return if (c != 0) c else im.compareTo(other.im)
+        // Match the equality/hash contract for signed zero in both
+        // coordinates without changing the stored branch-cut information.
+        fun compareCoordinate(a: Double, b: Double): Int =
+            if (a == 0.0 && b == 0.0) 0 else a.compareTo(b)
+        val c = compareCoordinate(re, other.re)
+        return if (c != 0) c else compareCoordinate(im, other.im)
     }
 
     override fun toString(): String {

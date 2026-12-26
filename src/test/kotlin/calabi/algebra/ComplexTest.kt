@@ -155,6 +155,19 @@ class ComplexTest {
     }
 
     @Test
+    fun testSignedZeroOrderingMatchesFiniteComplexEquality() {
+        val coordinates = listOf(-1.0, -0.0, 0.0, Double.MIN_VALUE, 1.0)
+        val values = coordinates.flatMap { a -> coordinates.map { b -> Complex(a, b) } }
+        for (a in values) for (b in values) {
+            assertEquals(a == b, a.compareTo(b) == 0)
+            assertEquals(a.compareTo(b).compareTo(0), -b.compareTo(a).compareTo(0))
+        }
+        assertEquals(values.toSet().size, java.util.TreeSet(values).size)
+        // The precise sign is still stored for functions with branch cuts.
+        assertEquals((-0.0).toRawBits(), Complex(-0.0, -0.0).im.toRawBits())
+    }
+
+    @Test
     fun testDivisionByZeroThrows() {
         val a = Complex(1.0, 2.0)
         assertThrows<IllegalArgumentException> {

@@ -327,6 +327,11 @@ class Polynomial(
          * Fermat hypersurface polynomial of degree d in n variables: sum_{i=0}^{n-1} z_i^d = 0.
          */
         fun fermat(numVariables: Int, degree: Int): Polynomial {
+            require(numVariables >= 0 && degree >= 0) { "Variable count and degree must be nonnegative" }
+            if (numVariables == 0) return zero(0)
+            if (degree == 0) {
+                return monomial(Complex.ofReal(numVariables.toDouble()), MultiIndex(IntArray(numVariables)))
+            }
             val terms = HashMap<MultiIndex, Complex>()
             for (i in 0 until numVariables) {
                 val exps = IntArray(numVariables)

@@ -5,32 +5,38 @@ import java.util.*
 /**
  * MultiIndex represents an exponent vector alpha = (alpha_0, alpha_1, ..., alpha_n) for monomials z^alpha.
  */
-data class MultiIndex(
-    val exponents: IntArray
+class MultiIndex(
+    exponents: IntArray
 ) : Comparable<MultiIndex> {
 
-    val numVariables: Int = exponents.size
+    private val values = exponents.clone()
+    /** Snapshot; changes to the returned array cannot change this mathematical key. */
+    val exponents: IntArray get() = values.clone()
+    operator fun component1(): IntArray = exponents
+    fun copy(exponents: IntArray = values): MultiIndex = MultiIndex(exponents)
+
+    val numVariables: Int = values.size
     // The public degree is Int; reject an unrepresentable degree rather than
     // silently reversing graded monomial ordering through integer wraparound.
-    val totalDegree: Int = exponents.fold(0L) { sum, value -> sum + value.toLong() }.also {
+    val totalDegree: Int = values.fold(0L) { sum, value -> sum + value.toLong() }.also {
         require(it in 0L..Int.MAX_VALUE.toLong()) { "Total degree exceeds supported Int range" }
     }.toInt()
 
     init {
-        for (e in exponents) {
+        for (e in values) {
             require(e >= 0) { "Exponents must be non-negative integers: found $e" }
         }
     }
 
-    operator fun get(index: Int): Int = exponents[index]
+    operator fun get(index: Int): Int = values[index]
 
     /**
      * Partial derivative of the exponent vector with respect to variable at index j.
      * Returns null if exponent at j is zero.
      */
     fun derive(j: Int): Pair<Int, MultiIndex>? {
-        if (exponents[j] == 0) return null
-        val newExps = exponents.clone()
+        if (values[j] == 0) return null
+        val newExps = values.clone()
         val coeff = newExps[j]
         newExps[j]--
         return Pair(coeff, MultiIndex(newExps))
@@ -48,7 +54,7 @@ data class MultiIndex(
         val degComp = totalDegree.compareTo(other.totalDegree)
         if (degComp != 0) return degComp
         for (i in (numVariables - 1) downTo 0) {
-            val c = exponents[i].compareTo(other.exponents[i])
+            val c = values[i].compareTo(other.values[i])
             if (c != 0) return -c
         }
         return 0
@@ -57,13 +63,13 @@ data class MultiIndex(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is MultiIndex) return false
-        return exponents.contentEquals(other.exponents)
+        return values.contentEquals(other.values)
     }
 
-    override fun hashCode(): Int = exponents.contentHashCode()
+    override fun hashCode(): Int = values.contentHashCode()
 
     override fun toString(): String =
-        exponents.joinToString(prefix = "(", postfix = ")", separator = ", ")
+        values.joinToString(prefix = "(", postfix = ")", separator = ", ")
 
     companion object {
         fun of(vararg exps: Int): MultiIndex = MultiIndex(exps)
@@ -81,7 +87,7 @@ data class MultiIndex(
             fun backtrack(varIndex: Int, remainingDegree: Int) {
                 if (varIndex == numVars - 1) {
                     current[varIndex] = remainingDegree
-                    result.add(MultiIndex(current.clone()))
+                    result.add(MultiIndex(current))
                     return
                 }
                 for (deg in 0..remainingDegree) {

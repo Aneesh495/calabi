@@ -43,4 +43,25 @@ class MultiIndexOrderingTest {
         val b = Polynomial.monomial(Complex.ONE, MultiIndex.of(1, 0))
         assertThrows<ArithmeticException> { a * b }
     }
+    @Test
+    fun exponentSnapshotsPreserveMathematicalMapKeysAndDegree() {
+        val input = intArrayOf(2, 1)
+        val key = MultiIndex(input)
+        val expected = MultiIndex.of(2, 1)
+        val map = hashMapOf(key to 7)
+        input[0] = 9
+        key.exponents[1] = 8
+        val (snapshot) = key
+        snapshot[0] = -1
+        assertEquals(expected, key)
+        assertEquals(3, key.totalDegree)
+        assertEquals(0, key.compareTo(expected))
+        assertEquals(7, map[expected])
+        assertEquals(MultiIndex.of(1, 1), key.derive(0)?.second)
+        val replacement = intArrayOf(4, 0)
+        val copied = key.copy(exponents = replacement)
+        replacement[0] = 1
+        assertEquals(MultiIndex.of(4, 0), copied)
+        assertEquals(expected, key.copy())
+    }
 }

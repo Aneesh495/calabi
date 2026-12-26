@@ -28,3 +28,10 @@ jobs:
           java-version: '23'
       - name: Exercise native Kotlin arithmetic and differential-form orientation
         run: ./gradlew --no-daemon test --tests 'calabi.algebra.RationalTest' --tests 'calabi.algebra.ComplexTest' --tests 'calabi.algebra.MultiIndexOrderingTest' --tests 'calabi.geometry.DifferentialFormTest' --tests 'calabi.algebra.StudyMatrixTest' --tests 'calabi.algebra.StudyChainTest' --tests 'calabi.algebra.StudyChainProofTest' --tests 'calabi.algebra.StudyChainCodecTest' --tests 'calabi.algebra.StudyChainHardTest'
+      - name: Verify isolated reproducible finite rational study package
+        run: bash tools/verify-finite-study.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calabi-finite-rational-study-source
+          path: build/finite-study
+          if-no-files-found: error

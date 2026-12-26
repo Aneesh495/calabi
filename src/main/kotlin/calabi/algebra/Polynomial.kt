@@ -138,12 +138,23 @@ data class Monomial(
 /**
  * Polynomial represents a multivariate polynomial over C[z_0, ..., z_n].
  */
-data class Polynomial(
+class Polynomial(
     val numVariables: Int,
-    val terms: Map<MultiIndex, Complex>
+    terms: Map<MultiIndex, Complex>
 ) {
-    val degree: Int = terms.keys.maxOfOrNull { it.totalDegree } ?: 0
-    val isHomogeneous: Boolean = terms.isEmpty() || terms.keys.map { it.totalDegree }.distinct().size == 1
+    val terms: Map<MultiIndex, Complex> = Collections.unmodifiableMap(LinkedHashMap(terms))
+    val degree: Int = this.terms.keys.maxOfOrNull { it.totalDegree } ?: 0
+    val isHomogeneous: Boolean = this.terms.isEmpty() || this.terms.keys.map { it.totalDegree }.distinct().size == 1
+
+    operator fun component1(): Int = numVariables
+    operator fun component2(): Map<MultiIndex, Complex> = terms
+    fun copy(numVariables: Int = this.numVariables, terms: Map<MultiIndex, Complex> = this.terms): Polynomial =
+        Polynomial(numVariables, terms)
+
+    override fun equals(other: Any?): Boolean = this === other ||
+        other is Polynomial && numVariables == other.numVariables && terms == other.terms
+    override fun hashCode(): Int = 31 * numVariables + terms.hashCode()
+    override fun toString(): String = "Polynomial(numVariables=$numVariables, terms=$terms)"
 
     operator fun plus(other: Polynomial): Polynomial {
         require(numVariables == other.numVariables) { "Variable count mismatch" }

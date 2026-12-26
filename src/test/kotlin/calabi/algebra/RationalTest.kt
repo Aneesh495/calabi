@@ -1,5 +1,6 @@
 package calabi.algebra
 
+import java.math.BigInteger
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.assertEquals
@@ -54,5 +55,17 @@ class RationalTest {
         assertThrows<IllegalArgumentException> {
             Rational.of(1, 2) / Rational.ZERO
         }
+    }
+    @Test
+    fun testLargeBalancedRatiosConvertWithoutIntermediateInfinity() {
+        val magnitude = BigInteger.TEN.pow(400)
+        val num = magnitude.multiply(BigInteger.valueOf(3)).add(BigInteger.ONE)
+        val den = magnitude.multiply(BigInteger.TWO)
+        assertEquals(1.5, Rational.of(num, den).toDouble())
+        assertEquals(-1.5, Rational.of(num.negate(), den).toDouble())
+        val finiteLarge = Rational.of(magnitude.add(BigInteger.ONE), BigInteger.TEN.pow(100))
+        assertEquals(1e300, finiteLarge.toDouble())
+        assertEquals(Double.POSITIVE_INFINITY, Rational.of(magnitude, BigInteger.ONE).toDouble())
+        assertEquals(0.0, Rational.of(BigInteger.ONE, magnitude).toDouble())
     }
 }

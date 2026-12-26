@@ -49,8 +49,27 @@ data class Complex(
         this * scalar.toDouble()
 
     operator fun div(other: Complex): Complex {
+        require(other.re != 0.0 || other.im != 0.0) { "Division by complex zero" }
+        // The direct products are fast at ordinary scales. At extreme finite
+        // scales their intermediate squares/products may overflow or underflow
+        // even if the quotient is representable. Preserve the exact binary
+        // inputs through the product and sum, rounding only the final division.
+        val parts = doubleArrayOf(re, im, other.re, other.im)
+        if (parts.all { it.isFinite() } && parts.any {
+                val magnitude = kotlin.math.abs(it)
+                magnitude > 1e150 || (magnitude != 0.0 && magnitude < 1e-150)
+            }) {
+            val a = BigDecimal(re)
+            val b = BigDecimal(im)
+            val c = BigDecimal(other.re)
+            val d = BigDecimal(other.im)
+            val denominator = c.multiply(c).add(d.multiply(d))
+            return Complex(
+                a.multiply(c).add(b.multiply(d)).divide(denominator, MathContext.DECIMAL128).toDouble(),
+                b.multiply(c).subtract(a.multiply(d)).divide(denominator, MathContext.DECIMAL128).toDouble()
+            )
+        }
         val denom = other.re * other.re + other.im * other.im
-        require(denom != 0.0) { "Division by complex zero" }
         return Complex(
             (re * other.re + im * other.im) / denom,
             (im * other.re - re * other.im) / denom
@@ -89,8 +108,9 @@ data class Complex(
      * Multiplicative inverse 1 / z.
      */
     fun inv(): Complex {
+        require(re != 0.0 || im != 0.0) { "Inverse of zero complex number" }
+        if (re.isFinite() && im.isFinite()) return ONE / this
         val d = normSq()
-        require(d != 0.0) { "Inverse of zero complex number" }
         return Complex(re / d, -im / d)
     }
 

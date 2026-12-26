@@ -10,7 +10,11 @@ data class MultiIndex(
 ) : Comparable<MultiIndex> {
 
     val numVariables: Int = exponents.size
-    val totalDegree: Int = exponents.sum()
+    // The public degree is Int; reject an unrepresentable degree rather than
+    // silently reversing graded monomial ordering through integer wraparound.
+    val totalDegree: Int = exponents.fold(0L) { sum, value -> sum + value.toLong() }.also {
+        require(it in 0L..Int.MAX_VALUE.toLong()) { "Total degree exceeds supported Int range" }
+    }.toInt()
 
     init {
         for (e in exponents) {
@@ -69,6 +73,8 @@ data class MultiIndex(
          * The total number of such multi-indices is binom(numVars + d - 1, d).
          */
         fun generateDegreeBasis(numVars: Int, degree: Int): List<MultiIndex> {
+            require(numVars >= 0 && degree >= 0) { "Variable count and degree must be nonnegative" }
+            if (numVars == 0) return if (degree == 0) listOf(MultiIndex.of()) else emptyList()
             val result = ArrayList<MultiIndex>()
             val current = IntArray(numVars)
 
@@ -168,7 +174,7 @@ data class Polynomial(
         val newTerms = HashMap<MultiIndex, Complex>()
         for ((idxA, coeffA) in terms) {
             for ((idxB, coeffB) in other.terms) {
-                val newExps = IntArray(numVariables) { i -> idxA[i] + idxB[i] }
+                val newExps = IntArray(numVariables) { i -> Math.addExact(idxA[i], idxB[i]) }
                 val newIdx = MultiIndex(newExps)
                 val prod = coeffA * coeffB
                 val current = newTerms[newIdx] ?: Complex.ZERO

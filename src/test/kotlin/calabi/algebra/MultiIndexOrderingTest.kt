@@ -1,6 +1,7 @@
 package calabi.algebra
 
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -27,5 +28,19 @@ class MultiIndexOrderingTest {
         // Preserve the graded reverse lexicographic order within a fixed arity.
         assertTrue(MultiIndex.of(0, 1) < MultiIndex.of(1, 0))
         assertTrue(MultiIndex.of(1, 0) < MultiIndex.of(0, 2))
+    }
+    @Test
+    fun boundaryDegreeAndZeroVariableRingAreExplicit() {
+        val max = MultiIndex.of(Int.MAX_VALUE, 0)
+        assertEquals(Int.MAX_VALUE, max.totalDegree)
+        assertTrue(max > MultiIndex.of(Int.MAX_VALUE - 1, 0))
+        assertThrows<IllegalArgumentException> { MultiIndex.of(Int.MAX_VALUE, 1) }
+        assertThrows<IllegalArgumentException> { MultiIndex.generateDegreeBasis(-1, 1) }
+        assertThrows<IllegalArgumentException> { MultiIndex.generateDegreeBasis(1, -1) }
+        assertEquals(listOf(MultiIndex.of()), MultiIndex.generateDegreeBasis(0, 0))
+        assertEquals(emptyList<MultiIndex>(), MultiIndex.generateDegreeBasis(0, 1))
+        val a = Polynomial.monomial(Complex.ONE, max)
+        val b = Polynomial.monomial(Complex.ONE, MultiIndex.of(1, 0))
+        assertThrows<ArithmeticException> { a * b }
     }
 }

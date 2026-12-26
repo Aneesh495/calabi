@@ -8,6 +8,28 @@ import kotlin.test.assertTrue
 class DifferentialFormTest {
 
     @Test
+    fun canonicalWedgeOrientationMatchesDirectInversions() {
+        // Every pair of disjoint subsets of eight basis coordinates.
+        // Count the inversion pairs independently from the native bit masks.
+        for (a in 0 until 256) for (b in 0 until 256) {
+            if ((a and b) != 0) {
+                assertEquals(null, FormBasisIndex.wedgeMasks(a, b))
+                continue
+            }
+            val aa = (0 until 8).filter { (a and (1 shl it)) != 0 }
+            val bb = (0 until 8).filter { (b and (1 shl it)) != 0 }
+            val inversions = aa.sumOf { x -> bb.count { y -> x > y } }
+            val sign = if (inversions % 2 == 0) 1 else -1
+            assertEquals(Pair(sign, a or b), FormBasisIndex.wedgeMasks(a, b))
+        }
+        val dz0 = DifferentialForm.dz(3, 0)
+        val dz1 = DifferentialForm.dz(3, 1)
+        val basis = FormBasisIndex(3, 0)
+        assertTrue(dz0.wedge(dz1).components.getValue(basis).isCloseTo(Complex.ONE, 1e-15))
+        assertTrue(dz1.wedge(dz0).components.getValue(basis).isCloseTo(-Complex.ONE, 1e-15))
+    }
+
+    @Test
     fun testWedgeAntisymmetry() {
         val dz0 = DifferentialForm.dz(4, 0)
         val dz1 = DifferentialForm.dz(4, 1)

@@ -21,19 +21,27 @@ data class Rational(
         require(den > BigInteger.ZERO) { "Denominator must be strictly positive" }
     }
 
+    // Use the least common denominator, not the product, for both
+    // scaled numerators. This retains exactness while avoiding duplicate
+    // common factors in large intermediate integers.
+    internal fun commonDenominatorParts(other: Rational): Triple<BigInteger, BigInteger, BigInteger> {
+        val common = den.gcd(other.den)
+        val leftScale = other.den.divide(common)
+        val rightScale = den.divide(common)
+        return Triple(num.multiply(leftScale), other.num.multiply(rightScale), den.multiply(leftScale))
+    }
+
     operator fun plus(other: Rational): Rational {
-        val n = num.multiply(other.den).add(other.num.multiply(den))
-        val d = den.multiply(other.den)
-        return of(n, d)
+        val (left, right, denominator) = commonDenominatorParts(other)
+        return of(left.add(right), denominator)
     }
 
     operator fun plus(other: Long): Rational = this + of(other)
     operator fun plus(other: Int): Rational = this + of(other.toLong())
 
     operator fun minus(other: Rational): Rational {
-        val n = num.multiply(other.den).subtract(other.num.multiply(den))
-        val d = den.multiply(other.den)
-        return of(n, d)
+        val (left, right, denominator) = commonDenominatorParts(other)
+        return of(left.subtract(right), denominator)
     }
 
     operator fun minus(other: Long): Rational = this - of(other)

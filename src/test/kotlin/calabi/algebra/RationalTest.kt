@@ -68,4 +68,29 @@ class RationalTest {
         assertEquals(Double.POSITIVE_INFINITY, Rational.of(magnitude, BigInteger.ONE).toDouble())
         assertEquals(0.0, Rational.of(BigInteger.ONE, magnitude).toDouble())
     }
+
+    @Test
+    fun testSharedDenominatorCancellationMatchesDirectProductOracle() {
+        for (bits in listOf(16, 64, 256, 1024, 4096)) {
+            val shared = BigInteger.ONE.shiftLeft(bits)
+            for (a in listOf(3L, 5L, 7L)) for (b in listOf(11L, 13L, 17L)) {
+                val d1 = shared.multiply(BigInteger.valueOf(a))
+                val d2 = shared.multiply(BigInteger.valueOf(b))
+                for ((n1, n2) in listOf(1L to 1L, 1L to -1L, -1L to 1L, 7L to 9L)) {
+                    val left = Rational(BigInteger.valueOf(n1), d1)
+                    val right = Rational(BigInteger.valueOf(n2), d2)
+                    val product = d1.multiply(d2)
+                    val scaledLeft = left.num.multiply(d2)
+                    val scaledRight = right.num.multiply(d1)
+                    val parts = left.commonDenominatorParts(right)
+                    assertEquals(product.divide(shared), parts.third)
+                    assertEquals(bits, product.bitLength() - parts.third.bitLength())
+                    assertEquals(Rational.of(scaledLeft.add(scaledRight), product), left + right)
+                    assertEquals(Rational.of(scaledLeft.subtract(scaledRight), product), left - right)
+                }
+            }
+        }
+        assertEquals(Rational.ZERO, Rational.of(17, 19) - Rational.of(17, 19))
+        assertEquals(Rational.of(5, 6), Rational.of(1, 2) + Rational.of(1, 3))
+    }
 }

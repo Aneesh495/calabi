@@ -34,10 +34,13 @@ data class MultiIndex(
 
     /**
      * Graded reverse lexicographic (grevlex) monomial ordering:
-     * 1. Compare total degrees
-     * 2. If equal, compare exponents from right to left, reversing the outcome
+     * 1. Compare variable counts (separate polynomial rings)
+     * 2. Compare total degrees within the same ring
+     * 3. If equal, compare exponents from right to left, reversing the outcome
      */
     override fun compareTo(other: MultiIndex): Int {
+        val arityComp = numVariables.compareTo(other.numVariables)
+        if (arityComp != 0) return arityComp
         val degComp = totalDegree.compareTo(other.totalDegree)
         if (degComp != 0) return degComp
         for (i in (numVariables - 1) downTo 0) {

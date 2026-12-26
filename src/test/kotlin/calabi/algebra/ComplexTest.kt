@@ -120,6 +120,22 @@ class ComplexTest {
     }
 
     @Test
+    fun testPrincipalRootRetainsSmallComponentsAndFiniteExtremes() {
+        val nearReal = Complex(1.0, 1e-20).sqrt()
+        assertEquals(1.0, nearReal.re, 1e-15)
+        assertEquals(1.0, nearReal.im / 5e-21, 1e-15)
+        val belowCut = Complex(-1.0, -1e-20).sqrt()
+        assertEquals(1.0, belowCut.re / 5e-21, 1e-15)
+        assertEquals(-1.0, belowCut.im, 1e-15)
+        val large = Complex(Double.MAX_VALUE, Double.MAX_VALUE).sqrt()
+        assertTrue(large.re.isFinite() && large.im.isFinite())
+        assertEquals(1.0, (large.im / Double.MAX_VALUE) * (2.0 * large.re), 1e-14)
+        val tiny = Complex(Double.MIN_VALUE, 0.0).sqrt()
+        assertEquals(sqrt(Double.MIN_VALUE), tiny.re)
+        assertEquals(0.0, tiny.im)
+    }
+
+    @Test
     fun testDivisionByZeroThrows() {
         val a = Complex(1.0, 2.0)
         assertThrows<IllegalArgumentException> {

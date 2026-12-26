@@ -102,4 +102,29 @@ class RationalTest {
         assertThrows<IllegalArgumentException> { Rational.ZERO.pow(Int.MIN_VALUE) }
         assertEquals(Rational.of(27, 8), Rational.of(2, 3).pow(-3))
     }
+    @Test
+    fun smallFieldReductionRespectsDefinedRationalArithmetic() {
+        assertEquals(null, Rational.of(1, 2).smallPrimeResidue(2))
+        assertEquals(1, Rational(BigInteger.TWO, BigInteger.TWO).smallPrimeResidue(2))
+        assertEquals(0, Rational.ZERO.smallPrimeResidue(2))
+        assertEquals(2, Rational.of(-1, 1).smallPrimeResidue(3))
+        assertThrows<IllegalArgumentException> { Rational.ONE.smallPrimeResidue(4) }
+        val values = (-3L..3L).flatMap { a -> (1L..4L).map { b -> Rational.of(a, b) } }
+        for (prime in listOf(2, 3, 5, 7)) {
+            for (a in values) for (b in values) {
+                val x = a.smallPrimeResidue(prime) ?: continue
+                val y = b.smallPrimeResidue(prime) ?: continue
+                assertEquals((x + y) % prime, (a + b).smallPrimeResidue(prime))
+                assertEquals((x * y) % prime, (a * b).smallPrimeResidue(prime))
+            }
+        }
+        val a = Rational.of(1, 1)
+        val b = Rational.of(2, 1)
+        val c = Rational.of(3, 1)
+        val d = Rational.of(9, 1)
+        val determinant = a * d - b * c
+        assertEquals(Rational.of(3, 1), determinant)
+        assertEquals(0, determinant.smallPrimeResidue(3))
+        assertEquals(3, determinant.smallPrimeResidue(5))
+    }
 }

@@ -91,6 +91,22 @@ data class Rational(
         return Rational(num.pow(exp), den.pow(exp))
     }
 
+    /**
+     * Reduces this exact rational into a small finite field, if its reduced
+     * denominator is invertible there. Undefined reduction is distinct
+     * from the field value zero. Intended for elementary algebra studies.
+     */
+    fun smallPrimeResidue(prime: Int): Int? {
+        require(prime in intArrayOf(2, 3, 5, 7)) { "Unsupported small prime" }
+        val modulus = BigInteger.valueOf(prime.toLong())
+        val canonical = of(num, den)
+        val d = canonical.den.mod(modulus).toInt()
+        if (d == 0) return null
+        val n = canonical.num.mod(modulus).toInt()
+        val reciprocal = (1 until prime).first { (d * it) % prime == 1 }
+        return (n * reciprocal) % prime
+    }
+
     fun toComplex(): Complex = Complex(toDouble(), 0.0)
 
     fun toBigDecimal(mc: MathContext = MathContext.DECIMAL128): BigDecimal =

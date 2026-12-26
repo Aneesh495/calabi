@@ -13,6 +13,10 @@ data class FormBasisIndex(
     val antiHolomorphicMask: Int
 ) : Comparable<FormBasisIndex> {
 
+    init {
+        require(holomorphicMask >= 0 && antiHolomorphicMask >= 0) { "Basis masks use indices 0..30" }
+    }
+
     val p: Int = Integer.bitCount(holomorphicMask)
     val q: Int = Integer.bitCount(antiHolomorphicMask)
 
@@ -37,6 +41,7 @@ data class FormBasisIndex(
         val SCALAR = FormBasisIndex(0, 0)
 
         fun maskToIndices(mask: Int): List<Int> {
+            require(mask >= 0) { "Basis mask uses indices 0..30" }
             val list = ArrayList<Int>()
             var m = mask
             var idx = 0
@@ -65,6 +70,7 @@ data class FormBasisIndex(
          * Returns Pair(sign, unionMask) or null if they share any index (dz_i wedge dz_i = 0).
          */
         fun wedgeMasks(maskA: Int, maskB: Int): Pair<Int, Int>? {
+            require(maskA >= 0 && maskB >= 0) { "Basis masks use indices 0..30" }
             if ((maskA and maskB) != 0) return null // Shared coordinate vanishes
             val union = maskA or maskB
 
@@ -98,7 +104,11 @@ data class DifferentialForm(
     val components: Map<FormBasisIndex, Complex>
 ) {
     init {
+        require(manifoldDimension in 0..31) { "Dimension outside basis mask capacity" }
         for (k in components.keys) {
+            require(k.holomorphicMask ushr manifoldDimension == 0 && k.antiHolomorphicMask ushr manifoldDimension == 0) {
+                "Basis coordinate outside declared dimension"
+            }
             require(k.p == p && k.q == q) {
                 "Heterogeneous degree in differential form: expected ($p, $q) but found (${k.p}, ${k.q})"
             }

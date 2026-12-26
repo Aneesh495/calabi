@@ -2,10 +2,25 @@ package calabi.geometry
 
 import calabi.algebra.Complex
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class DifferentialFormTest {
+    @Test
+    fun basisMasksRejectUnrepresentableAndOutOfDimensionCoordinates() {
+        assertThrows<IllegalArgumentException> { FormBasisIndex(Int.MIN_VALUE, 0) }
+        assertThrows<IllegalArgumentException> { FormBasisIndex.maskToIndices(Int.MIN_VALUE) }
+        assertThrows<IllegalArgumentException> { FormBasisIndex.wedgeMasks(0, Int.MIN_VALUE) }
+        assertThrows<IllegalArgumentException> { DifferentialForm.zero(32) }
+        assertThrows<IllegalArgumentException> {
+            DifferentialForm(2, 1, 0, mapOf(FormBasisIndex(4, 0) to Complex.ONE))
+        }
+        val top = DifferentialForm.dz(31, 30)
+        assertEquals(listOf(30), FormBasisIndex.maskToIndices(top.components.keys.single().holomorphicMask))
+        assertEquals(0, DifferentialForm.scalar(0, Complex.ONE).manifoldDimension)
+    }
+
 
     @Test
     fun canonicalWedgeOrientationMatchesDirectInversions() {

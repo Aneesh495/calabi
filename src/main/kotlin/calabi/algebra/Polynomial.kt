@@ -117,6 +117,7 @@ data class Monomial(
     val degree: Int = multiIndex.totalDegree
 
     fun evaluate(z: List<Complex>): Complex {
+        require(z.size == multiIndex.numVariables) { "Coordinate size does not match monomial ring" }
         var product = coefficient
         for (i in 0 until multiIndex.numVariables) {
             val exp = multiIndex[i]
@@ -145,6 +146,11 @@ class Polynomial(
     val terms: Map<MultiIndex, Complex> = Collections.unmodifiableMap(LinkedHashMap(terms))
     val degree: Int = this.terms.keys.maxOfOrNull { it.totalDegree } ?: 0
     val isHomogeneous: Boolean = this.terms.isEmpty() || this.terms.keys.map { it.totalDegree }.distinct().size == 1
+
+    init {
+        require(numVariables >= 0) { "Variable count must be nonnegative" }
+        require(this.terms.keys.all { it.numVariables == numVariables }) { "Term arity does not match polynomial ring" }
+    }
 
     operator fun component1(): Int = numVariables
     operator fun component2(): Map<MultiIndex, Complex> = terms
@@ -228,6 +234,7 @@ class Polynomial(
      * Evaluates the complex gradient nabla P(z) = (del P / del z_0, ..., del P / del z_n).
      */
     fun gradient(z: List<Complex>): List<Complex> {
+        require(z.size == numVariables) { "Coordinate size does not match polynomial ring" }
         val grad = ArrayList<Complex>(numVariables)
         for (i in 0 until numVariables) {
             val partial = partialDerivative(i)
@@ -240,6 +247,7 @@ class Polynomial(
      * Partial derivative polynomial del P / del z_j.
      */
     fun partialDerivative(j: Int): Polynomial {
+        require(j in 0 until numVariables) { "Derivative index outside polynomial ring" }
         val newTerms = HashMap<MultiIndex, Complex>()
         for ((idx, coeff) in terms) {
             val derived = idx.derive(j) ?: continue
@@ -256,6 +264,7 @@ class Polynomial(
      * Hessian matrix H_{ij} = del^2 P / del z_i del z_j evaluated at z.
      */
     fun hessian(z: List<Complex>): Array<Array<Complex>> {
+        require(z.size == numVariables) { "Coordinate size does not match polynomial ring" }
         val matrix = Array(numVariables) { Array(numVariables) { Complex.ZERO } }
         for (i in 0 until numVariables) {
             val pi = partialDerivative(i)

@@ -8,6 +8,19 @@ import kotlin.test.assertTrue
 
 class MultiIndexOrderingTest {
     @Test
+    fun polynomialRingArityIsExplicitEvenForEmptyTerms() {
+        assertThrows<IllegalArgumentException> { Polynomial(-1, emptyMap()) }
+        assertThrows<IllegalArgumentException> { Polynomial(1, mapOf(MultiIndex.of(0, 1) to Complex.ONE)) }
+        val zero = Polynomial.zero(0)
+        assertThrows<IllegalArgumentException> { zero.gradient(listOf(Complex.ONE)) }
+        assertThrows<IllegalArgumentException> { zero.hessian(listOf(Complex.ONE)) }
+        assertThrows<IllegalArgumentException> { zero.partialDerivative(0) }
+        val mono = Monomial(Complex.ONE, MultiIndex.of(1))
+        assertThrows<IllegalArgumentException> { mono.evaluate(listOf(Complex.ONE, Complex.ONE)) }
+        assertEquals(emptyList<Complex>(), zero.gradient(emptyList()))
+    }
+
+    @Test
     fun primitiveSectionEvaluationRequiresTheSameProjectiveSpaceAndDistinctBuffers() {
         val basis = MonomialBasis(1, 2)
         val valid = HomogeneousPoint(listOf(Complex(1.0, 2.0), Complex(3.0, -1.0)))

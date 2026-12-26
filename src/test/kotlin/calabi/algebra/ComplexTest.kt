@@ -186,6 +186,21 @@ class ComplexTest {
     }
 
     @Test
+    fun principalSquareRootPreservesSignedZeroBranchSide() {
+        for (value in listOf(0.0, 1.0, 4.0, Double.MIN_VALUE, Double.MAX_VALUE)) {
+            val above = Complex(-value, 0.0).sqrt()
+            val below = Complex(-value, -0.0).sqrt()
+            assertEquals(Math.sqrt(value), above.im)
+            assertEquals((-above.im).toRawBits(), below.im.toRawBits())
+            assertEquals(0.0.toRawBits(), above.re.toRawBits())
+            assertEquals(0.0.toRawBits(), below.re.toRawBits())
+        }
+        assertEquals((-0.0).toRawBits(), Complex(4.0, -0.0).sqrt().im.toRawBits())
+        assertEquals((-0.0).toRawBits(), Complex(0.0, -0.0).sqrt().im.toRawBits())
+        assertEquals(0.0.toRawBits(), Complex(-0.0, -0.0).sqrt().re.toRawBits())
+    }
+
+    @Test
     fun testDivisionByZeroThrows() {
         val a = Complex(1.0, 2.0)
         assertThrows<IllegalArgumentException> {

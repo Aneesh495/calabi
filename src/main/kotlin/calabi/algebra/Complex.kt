@@ -193,10 +193,21 @@ data class Complex(
      * Approximate equality check with absolute and relative tolerance.
      */
     fun isCloseTo(other: Complex, tolerance: Double = 1e-12): Boolean {
-        val diffSq = (re - other.re) * (re - other.re) + (im - other.im) * (im - other.im)
-        if (diffSq <= tolerance * tolerance) return true
-        val scale = max(normSq(), other.normSq())
-        return diffSq <= tolerance * tolerance * scale
+        if (!re.isFinite() || !im.isFinite() || !other.re.isFinite() || !other.im.isFinite() || tolerance.isNaN()) return false
+        if (tolerance == 0.0) return re == other.re && im == other.im
+        // Work in a common finite scale instead of comparing squared norms
+        // (both of which can overflow or underflow). Prefer subtracting first
+        // when the difference is finite to retain close neighboring values.
+        val scale = maxOf(1.0, kotlin.math.abs(re), kotlin.math.abs(im),
+            kotlin.math.abs(other.re), kotlin.math.abs(other.im))
+        fun scaledDifference(a: Double, b: Double): Double {
+            val difference = a - b
+            return if (difference.isFinite()) difference / scale else a / scale - b / scale
+        }
+        val distance = hypot(scaledDifference(re, other.re), scaledDifference(im, other.im))
+        val bound = maxOf(1.0 / scale, hypot(re / scale, im / scale),
+            hypot(other.re / scale, other.im / scale))
+        return distance <= kotlin.math.abs(tolerance) * bound
     }
 
     fun isZero(tolerance: Double = 1e-14): Boolean =

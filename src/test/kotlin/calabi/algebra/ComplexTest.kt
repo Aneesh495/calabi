@@ -110,6 +110,16 @@ class ComplexTest {
     }
 
     @Test
+    fun testClosenessDoesNotCompareOverflowedOrUnderflowedSquares() {
+        assertTrue(!Complex(1e308, 0.0).isCloseTo(Complex(-1e308, 0.0)))
+        assertTrue(!Complex(1e-200, 0.0).isCloseTo(Complex.ZERO, 0.0))
+        assertTrue(!Complex(1e308, 1e-200).isCloseTo(Complex(1e308, 0.0), 0.0))
+        assertTrue(Complex(1e308, 1e308).isCloseTo(Complex(1e308 * (1.0 - 1e-13), 1e308)))
+        assertTrue(Complex(1e-200, 0.0).isCloseTo(Complex.ZERO, 1e-12))
+        assertTrue(!Complex(Double.POSITIVE_INFINITY, 0.0).isCloseTo(Complex.ONE))
+    }
+
+    @Test
     fun testDivisionByZeroThrows() {
         val a = Complex(1.0, 2.0)
         assertThrows<IllegalArgumentException> {

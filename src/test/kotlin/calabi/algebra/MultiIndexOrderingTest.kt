@@ -1,11 +1,30 @@
 package calabi.algebra
 
+import calabi.metric.MonomialBasis
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class MultiIndexOrderingTest {
+    @Test
+    fun primitiveSectionEvaluationRequiresTheSameProjectiveSpaceAndDistinctBuffers() {
+        val basis = MonomialBasis(1, 2)
+        val valid = HomogeneousPoint(listOf(Complex(1.0, 2.0), Complex(3.0, -1.0)))
+        val wrong = HomogeneousPoint.ofDoubles(1.0, 2.0, 3.0)
+        assertThrows<IllegalArgumentException> { basis.evaluateAll(wrong) }
+        val re = DoubleArray(basis.size) { -99.0 }
+        val im = DoubleArray(basis.size) { -99.0 }
+        assertThrows<IllegalArgumentException> { basis.evaluateAllPrimitive(wrong, re, im) }
+        assertThrows<IllegalArgumentException> { basis.evaluateAllPrimitive(valid, re, DoubleArray(1)) }
+        assertThrows<IllegalArgumentException> { basis.evaluateAllPrimitive(valid, re, re) }
+        assertTrue(re.all { it == -99.0 } && im.all { it == -99.0 })
+        basis.evaluateAllPrimitive(valid, re, im)
+        val expected = basis.evaluateAll(valid)
+        assertEquals(expected.map { it.re }, re.toList())
+        assertEquals(expected.map { it.im }, im.toList())
+    }
+
     @Test
     fun fermatDegreeZeroCombinesEqualMonomials() {
         for (n in 1..6) {

@@ -64,4 +64,27 @@ class MultiIndexOrderingTest {
         assertEquals(MultiIndex.of(4, 0), copied)
         assertEquals(expected, key.copy())
     }
+    @Test
+    fun polynomialTermsAreStableValueSnapshots() {
+        val key = MultiIndex.of(2, 0)
+        val input = linkedMapOf(key to Complex.ONE)
+        val p = Polynomial(2, input)
+        val equivalent = Polynomial.monomial(Complex.ONE, key)
+        val lookup = hashMapOf(p to 17)
+        input.clear()
+        input[MultiIndex.of(0, 3)] = Complex.ONE
+        assertEquals(2, p.degree)
+        assertTrue(p.isHomogeneous)
+        assertEquals(equivalent, p)
+        assertEquals(17, lookup[equivalent])
+        assertEquals(Complex.ofReal(4.0), p.evaluate(listOf(Complex.ofReal(2.0), Complex.ONE)))
+        assertThrows<UnsupportedOperationException> { (p.terms as MutableMap<MultiIndex, Complex>).clear() }
+        val (arity, terms) = p
+        assertEquals(2, arity)
+        assertEquals(mapOf(key to Complex.ONE), terms)
+        val copied = p.copy(terms = input)
+        input.clear()
+        assertEquals(3, copied.degree)
+        assertEquals(equivalent, p.copy())
+    }
 }

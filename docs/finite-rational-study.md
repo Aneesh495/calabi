@@ -9,7 +9,24 @@ row steps, and returns no partial rank when the step or coefficient bound
 is exceeded. The native suite checks all 729 ternary 2-by-3 matrices against
 an independent exhaustive minor criterion.
 
-The subsequent milestones add exact kernels and quotient representatives,
-detached replay witnesses, independent verification, and a portable
-source-only acceptance package. Entry magnitudes are bounded to 4096 bits
+The chain study computes the quotient of the outgoing kernel by the incoming image, with explicit representatives and independent dual witnesses. The detached verifier replays invertible row operations rather than trusting the reducer; it verifies exact composition, rank, cycle membership, annihilation of boundaries, and dual pairings. It does not certify the producer's elapsed time or work counters.
+
+## Offline certificate CLI
+
+Use the existing pinned Kotlin/JDK build. A small input with a one-dimensional outgoing target and four-dimensional middle space is:
+
+```text
+CHAIN1
+1 4
+1 -1 0 0
+4 1
+1 1 1 0
+```
+
+```sh
+./gradlew -q studyChain -PstudyCommand=certify < chain.txt > chain.proof
+./gradlew -q studyChain -PstudyCommand=verify < chain.proof
+```
+
+An exact result is a versioned canonical detached text certificate. Verification reports `verified 2` for the example. Explicit bounds or invalid chains do not produce partial certificates. The hard fixture independently builds an invertible 24-dimensional rational basis change; exact composition, ranks 8 and 8, and quotient dimension 8 are verified. The standalone source package and isolated build are the next acceptance step. Entry magnitudes are bounded to 4096 bits
 and dimensions to 32.

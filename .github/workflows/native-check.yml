@@ -14,3 +14,17 @@ jobs:
       - run: make native
       - run: make -C c run
       - run: python3 -m unittest discover -s python -v
+
+  kotlin-rational:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '23'
+      - name: Exercise the actual Kotlin rational arithmetic suite
+        run: ./gradlew --no-daemon test --tests 'calabi.algebra.RationalTest'

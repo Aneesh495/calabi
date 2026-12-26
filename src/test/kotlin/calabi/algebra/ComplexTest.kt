@@ -168,6 +168,24 @@ class ComplexTest {
     }
 
     @Test
+    fun negativeIntegerPowersKeepRepresentableReciprocals() {
+        // Exact powers of two are independent closed-form binary controls.
+        for (exponent in listOf(510, 512, 520, 530, 537)) {
+            val base = Math.scalb(1.0, exponent)
+            val expected = Math.scalb(1.0, -2 * exponent)
+            val value = Complex(base, 0.0).pow(-2)
+            assertEquals(expected, value.re)
+            assertTrue(value.im == 0.0)
+            val imaginary = Complex(0.0, base).pow(-2)
+            assertEquals(-expected, imaginary.re)
+            assertTrue(imaginary.im == 0.0)
+        }
+        assertEquals(Complex(0.25, 0.0), Complex(2.0, 0.0).pow(-2))
+        assertEquals(Complex(-1.0, 0.0), Complex.I.pow(-2))
+        assertThrows<IllegalArgumentException> { Complex.ZERO.pow(-1) }
+    }
+
+    @Test
     fun testDivisionByZeroThrows() {
         val a = Complex(1.0, 2.0)
         assertThrows<IllegalArgumentException> {

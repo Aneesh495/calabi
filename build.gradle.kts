@@ -36,3 +36,11 @@ tasks.test {
 kotlin {
     jvmToolchain(23)
 }
+
+// Offline mathematical study entry point; existing application unchanged.
+tasks.register<JavaExec>("studyChain") {
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("calabi.algebra.StudyChainCodecKt")
+    standardInput = System.`in`
+    args = (findProperty("studyCommand") as? String)?.let { listOf(it) } ?: emptyList()
+}

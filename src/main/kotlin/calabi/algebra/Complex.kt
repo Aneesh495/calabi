@@ -128,18 +128,18 @@ data class Complex(
      */
     fun pow(n: Int): Complex {
         if (n == 0) return ONE
-        if (n < 0) return ONE / pow(-n)
+        // Widen before taking the magnitude: -Int.MIN_VALUE overflows Int.
         var base = this
-        var exp = n
+        var exp = kotlin.math.abs(n.toLong())
         var result = ONE
         while (exp > 0) {
-            if ((exp and 1) == 1) {
+            if ((exp and 1L) == 1L) {
                 result *= base
             }
             base *= base
             exp = exp shr 1
         }
-        return result
+        return if (n < 0) ONE / result else result
     }
 
     /**

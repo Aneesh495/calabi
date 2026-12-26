@@ -83,8 +83,14 @@ data class Rational(
     fun toBigDecimal(mc: MathContext = MathContext.DECIMAL128): BigDecimal =
         BigDecimal(num).divide(BigDecimal(den), mc)
 
-    override fun toDouble(): Double =
-        num.toDouble() / den.toDouble()
+    override fun toDouble(): Double {
+        val n = num.toDouble()
+        val d = den.toDouble()
+        // Large exact integers can overflow separately even when their
+        // quotient is finite. Divide before converting in that case.
+        return if (n.isFinite() && d.isFinite()) n / d
+        else toBigDecimal(MathContext.DECIMAL128).toDouble()
+    }
 
     override fun toFloat(): Float = toDouble().toFloat()
     override fun toLong(): Long = num.divide(den).toLong()

@@ -143,7 +143,7 @@ data class Complex(
      * Principal square root sqrt(z) = sqrt|z| * exp(i * arg(z) / 2).
      */
     fun sqrt(): Complex {
-        if (re == 0.0 && im == 0.0) return ZERO
+        if (re == 0.0 && im == 0.0) return Complex(0.0, im)
         if (re.isFinite() && im.isFinite()) {
             // Normalize before the modulus, then recover the smaller
             // component from 2uv = im rather than subtracting nearly equal terms.
@@ -153,11 +153,11 @@ data class Complex(
                 kotlin.math.sqrt((r + kotlin.math.abs(re) / scale) / 2.0)
             return if (re >= 0.0) Complex(large, im / (2.0 * large))
             else Complex(kotlin.math.abs(im) / (2.0 * large),
-                if (im < 0.0) -large else large)
+                Math.copySign(large, im))
         }
         val r = abs()
         val u = kotlin.math.sqrt((r + re) / 2.0)
-        val v = kotlin.math.sign(if (im == 0.0) 1.0 else im) * kotlin.math.sqrt(max(0.0, (r - re) / 2.0))
+        val v = Math.copySign(kotlin.math.sqrt(max(0.0, (r - re) / 2.0)), im)
         return Complex(u, v)
     }
 

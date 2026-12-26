@@ -82,6 +82,11 @@ data class Rational(
 
     fun pow(exp: Int): Rational {
         if (exp == 0) return ONE
+        // Negating Int.MIN_VALUE wraps to itself. Handle constant bases
+        // exactly and reject only the unsupported nonconstant exponent.
+        if (this == ONE) return ONE
+        if (this == -ONE) return if (exp % 2 == 0) ONE else -ONE
+        require(exp != Int.MIN_VALUE) { "Power exponent magnitude exceeds Int range" }
         if (exp < 0) return inv().pow(-exp)
         return Rational(num.pow(exp), den.pow(exp))
     }

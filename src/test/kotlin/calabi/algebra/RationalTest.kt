@@ -93,4 +93,13 @@ class RationalTest {
         assertEquals(Rational.ZERO, Rational.of(17, 19) - Rational.of(17, 19))
         assertEquals(Rational.of(5, 6), Rational.of(1, 2) + Rational.of(1, 3))
     }
+    @Test
+    fun testMinimumExponentDoesNotRecurseOnItself() {
+        assertEquals(Rational.ONE, Rational.ONE.pow(Int.MIN_VALUE))
+        assertEquals(Rational.ONE, (-Rational.ONE).pow(Int.MIN_VALUE))
+        assertEquals(-Rational.ONE, (-Rational.ONE).pow(Int.MIN_VALUE + 1))
+        assertThrows<IllegalArgumentException> { Rational.of(2, 3).pow(Int.MIN_VALUE) }
+        assertThrows<IllegalArgumentException> { Rational.ZERO.pow(Int.MIN_VALUE) }
+        assertEquals(Rational.of(27, 8), Rational.of(2, 3).pow(-3))
+    }
 }

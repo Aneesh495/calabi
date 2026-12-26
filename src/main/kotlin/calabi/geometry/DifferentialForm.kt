@@ -74,8 +74,9 @@ data class FormBasisIndex(
             while (tempA > 0) {
                 if ((tempA and 1) == 1) {
                     val smallerInB = Integer.bitCount(maskB and ((1 shl idxA) - 1))
-                    val largerInB = Integer.bitCount(maskB) - smallerInB
-                    inversions += largerInB
+                    // Concatenation A then B is sorted by swapping each
+                    // pair (a,b) with a > b, not a < b.
+                    inversions += smallerInB
                 }
                 tempA = tempA ushr 1
                 idxA++

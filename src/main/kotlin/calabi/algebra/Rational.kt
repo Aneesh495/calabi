@@ -113,12 +113,31 @@ data class Rational(
         BigDecimal(num).divide(BigDecimal(den), mc)
 
     override fun toDouble(): Double {
-        val n = num.toDouble()
-        val d = den.toDouble()
-        // Large exact integers can overflow separately even when their
-        // quotient is finite. Divide before converting in that case.
-        return if (n.isFinite() && d.isFinite()) n / d
-        else toBigDecimal(MathContext.DECIMAL128).toDouble()
+        if (num.signum() == 0) return 0.0
+        val magnitude = num.abs()
+        val sign = num.signum()
+        fun signed(x: Double): Double = if (sign < 0) -x else x
+
+        // Find the exact floor of log2(n/d) without converting either integer.
+        var exponent = magnitude.bitLength() - den.bitLength()
+        if (exponent > 1024) return signed(Double.POSITIVE_INFINITY)
+        if (exponent < -1075) return signed(0.0)
+        val belowPower = if (exponent >= 0) magnitude < den.shiftLeft(exponent)
+                         else magnitude.shiftLeft(-exponent) < den
+        if (belowPower) exponent -= 1
+        if (exponent > 1023) return signed(Double.POSITIVE_INFINITY)
+        if (exponent < -1075) return signed(0.0)
+
+        // Round the exact significand to nearest, ties to even. Subnormals
+        // have a fixed quantum of 2^-1074, including signed rounded zero.
+        val quantum = if (exponent < -1022) -1074 else exponent - 52
+        val scaledNum = if (quantum < 0) magnitude.shiftLeft(-quantum) else magnitude
+        val scaledDen = if (quantum > 0) den.shiftLeft(quantum) else den
+        val qr = scaledNum.divideAndRemainder(scaledDen)
+        val halfway = qr[1].shiftLeft(1).compareTo(scaledDen)
+        val coefficient = if (halfway > 0 || (halfway == 0 && qr[0].testBit(0)))
+            qr[0].add(BigInteger.ONE) else qr[0]
+        return signed(Math.scalb(coefficient.toDouble(), quantum))
     }
 
     override fun toFloat(): Float = toDouble().toFloat()

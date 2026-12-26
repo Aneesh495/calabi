@@ -31,6 +31,7 @@ class MonomialBasis(
      */
     fun evaluateAll(z: HomogeneousPoint): List<Complex> {
         val coords = z.coordinates
+        require(coords.size == numVariables) { "Point belongs to a different projective space" }
         val values = ArrayList<Complex>(size)
         for (idx in multiIndices) {
             var prod = Complex.ONE
@@ -55,6 +56,9 @@ class MonomialBasis(
         outIm: DoubleArray
     ) {
         val coords = z.coordinates
+        require(coords.size == numVariables) { "Point belongs to a different projective space" }
+        require(outRe.size >= size && outIm.size >= size) { "Section output arrays are too short" }
+        require(outRe !== outIm) { "Real and imaginary output arrays must be distinct" }
         for (alpha in 0 until size) {
             val idx = multiIndices[alpha]
             var curRe = 1.0

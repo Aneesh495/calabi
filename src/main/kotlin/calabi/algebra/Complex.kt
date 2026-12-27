@@ -200,6 +200,15 @@ data class Complex(
      */
     fun sqrt(): Complex {
         if (re == 0.0 && im == 0.0) return Complex(0.0, im)
+        // The principal branch has well-defined infinite-axis limits.
+        // Avoid evaluating infinity minus infinity in the general formula.
+        if (im.isInfinite() && !re.isNaN()) return Complex(Double.POSITIVE_INFINITY, im)
+        if (re == Double.POSITIVE_INFINITY && im.isFinite()) {
+            return Complex(Double.POSITIVE_INFINITY, Math.copySign(0.0, im))
+        }
+        if (re == Double.NEGATIVE_INFINITY && im.isFinite()) {
+            return Complex(0.0, Math.copySign(Double.POSITIVE_INFINITY, im))
+        }
         if (re.isFinite() && im.isFinite()) {
             // Normalize before the modulus, then recover the smaller
             // component from 2uv = im rather than subtracting nearly equal terms.

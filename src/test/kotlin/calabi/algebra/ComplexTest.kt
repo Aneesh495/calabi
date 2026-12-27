@@ -338,4 +338,24 @@ class ComplexTest {
         assertEquals(1.0, imaginary.im / expected, 1e-15)
         assertEquals(0.0, (Complex(1.0, 1.0) / Complex(1.0, 1.0)).im)
     }
+
+    @Test
+    fun principalSquareRootRetainsInfiniteAxisLimitsAndSigns() {
+        for (side in listOf(-3.0, -0.0, 0.0, 3.0)) {
+            val positive = Complex(Double.POSITIVE_INFINITY, side).sqrt()
+            assertEquals(Double.POSITIVE_INFINITY, positive.re)
+            assertEquals(Math.copySign(0.0, side).toRawBits(), positive.im.toRawBits())
+            val negative = Complex(Double.NEGATIVE_INFINITY, side).sqrt()
+            assertEquals(0.0.toRawBits(), negative.re.toRawBits())
+            assertEquals(Math.copySign(Double.POSITIVE_INFINITY, side), negative.im)
+        }
+        for (re in listOf(-Double.POSITIVE_INFINITY, -1.0, 0.0, 1.0, Double.POSITIVE_INFINITY)) {
+            for (im in listOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+                val root = Complex(re, im).sqrt()
+                assertEquals(Double.POSITIVE_INFINITY, root.re)
+                assertEquals(im, root.im)
+            }
+        }
+        assertEquals(Complex(2.0, 1.0), Complex(3.0, 4.0).sqrt())
+    }
 }

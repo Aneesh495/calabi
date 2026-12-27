@@ -81,10 +81,18 @@ data class Complex(
         // even if the quotient is representable. Preserve the exact binary
         // inputs through the product and sum, rounding only the final division.
         val parts = doubleArrayOf(re, im, other.re, other.im)
-        if (parts.all { it.isFinite() } && parts.any {
+        val ac = re * other.re
+        val bd = im * other.im
+        val bc = im * other.re
+        val ad = re * other.im
+        val realNumerator = ac + bd
+        val imaginaryNumerator = bc - ad
+        val cancelled = (realNumerator == 0.0 && ac != 0.0 && bd != 0.0) ||
+            (imaginaryNumerator == 0.0 && bc != 0.0 && ad != 0.0)
+        if (parts.all { it.isFinite() } && (cancelled || parts.any {
                 val magnitude = kotlin.math.abs(it)
                 magnitude > 1e150 || (magnitude != 0.0 && magnitude < 1e-150)
-            }) {
+            })) {
             val a = BigDecimal(re)
             val b = BigDecimal(im)
             val c = BigDecimal(other.re)
@@ -97,8 +105,8 @@ data class Complex(
         }
         val denom = other.re * other.re + other.im * other.im
         return Complex(
-            (re * other.re + im * other.im) / denom,
-            (im * other.re - re * other.im) / denom
+            realNumerator / denom,
+            imaginaryNumerator / denom
         )
     }
 

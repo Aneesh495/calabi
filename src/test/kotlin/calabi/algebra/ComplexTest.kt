@@ -324,4 +324,18 @@ class ComplexTest {
         assertEquals(2.0, (a * b).im)
         assertEquals(0.0, (Complex(1.0, 1.0) * Complex(1.0, 1.0)).re)
     }
+
+    @Test
+    fun divisionRetainsNormalProductCancellationResidual() {
+        val e = Math.scalb(1.0, -27)
+        val c = 1.0 - e
+        val denominator = c * c + 1.0
+        val expected = -e * e / denominator
+        assertEquals(0.0, (1.0 + e) * c - 1.0)
+        val real = Complex(1.0 + e, 1.0) / Complex(c, -1.0)
+        val imaginary = Complex(1.0, 1.0 + e) / Complex(c, 1.0)
+        assertEquals(1.0, real.re / expected, 1e-15)
+        assertEquals(1.0, imaginary.im / expected, 1e-15)
+        assertEquals(0.0, (Complex(1.0, 1.0) / Complex(1.0, 1.0)).im)
+    }
 }

@@ -39,8 +39,32 @@ data class Complex(
     operator fun unaryMinus(): Complex =
         Complex(-re, -im)
 
-    operator fun times(other: Complex): Complex =
-        Complex(re * other.re - im * other.im, re * other.im + im * other.re)
+    operator fun times(other: Complex): Complex {
+        val ac = re * other.re
+        val bd = im * other.im
+        val ad = re * other.im
+        val bc = im * other.re
+        val real = ac - bd
+        val imaginary = ad + bc
+        fun fragile(a: Double, b: Double, p: Double): Boolean =
+            a != 0.0 && b != 0.0 &&
+                (!p.isFinite() || kotlin.math.abs(p) < java.lang.Double.MIN_NORMAL)
+        // Finite operands can have individually unrepresentable products
+        // whose sum/difference is representable. Preserve exact binary64
+        // operands until after the addition, rounding each component once.
+        if (re.isFinite() && im.isFinite() && other.re.isFinite() && other.im.isFinite() &&
+            (fragile(re, other.re, ac) || fragile(im, other.im, bd) ||
+             fragile(re, other.im, ad) || fragile(im, other.re, bc) ||
+             !real.isFinite() || !imaginary.isFinite())) {
+            val a = BigDecimal(re)
+            val b = BigDecimal(im)
+            val c = BigDecimal(other.re)
+            val d = BigDecimal(other.im)
+            return Complex(a.multiply(c).subtract(b.multiply(d)).toDouble(),
+                           a.multiply(d).add(b.multiply(c)).toDouble())
+        }
+        return Complex(real, imaginary)
+    }
 
     operator fun times(scalar: Double): Complex =
         Complex(re * scalar, im * scalar)

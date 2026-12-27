@@ -80,3 +80,40 @@ fun reduceStudyMatrix(input: StudyMatrix, maxSteps: Int = 4096): StudyReduction?
     return StudyReduction(StudyMatrix(input.rowCount, input.columnCount, rows.map { it.toList() }),
         pivots.toList(), steps.toList())
 }
+
+
+/** One exact unit equalization of a sorted, bounded abstract integer vector. */
+data class StudyEqualizationStep(val before: List<Int>, val donor: Int, val recipient: Int, val after: List<Int>)
+
+/** Construct a sequence of unit transfers from a majorizing vector to its
+ * target multiset. Every transfer preserves the integer sum and strictly
+ * decreases the square sum. Null means the top-prefix condition fails;
+ * finite bounded synthetic algebra only, not a real allocation policy.
+ */
+fun studyEqualization(source: List<Int>, target: List<Int>): List<StudyEqualizationStep>? {
+    require(source.size in 1..8 && source.size == target.size)
+    require((source + target).all { it in 0..64 } && source.sum() == target.sum())
+    var x = source.sortedDescending()
+    val y = target.sortedDescending()
+    var gap = 0
+    for (i in x.indices) {
+        gap += x[i] - y[i]
+        if (gap < 0) return null
+    }
+    val result = mutableListOf<StudyEqualizationStep>()
+    while (x != y) {
+        val i = x.indices.first { x[it] != y[it] }
+        check(x[i] > y[i])
+        val j = (i+1 until x.size).first { x[it] < y[it] }
+        check(x[i] - x[j] >= 2)
+        val next = x.toMutableList()
+        next[i] -= 1
+        next[j] += 1
+        val sorted = next.sortedDescending()
+        check(sorted.indices.sumOf { kotlin.math.abs(sorted[it] - y[it]) } <
+              x.indices.sumOf { kotlin.math.abs(x[it] - y[it]) })
+        result.add(StudyEqualizationStep(x, i, j, sorted))
+        x = sorted
+    }
+    return result
+}

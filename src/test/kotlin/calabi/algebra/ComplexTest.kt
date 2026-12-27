@@ -263,4 +263,26 @@ class ComplexTest {
         assertEquals(1.0,moderate.im,1e-14)
         assertEquals(kotlin.math.tan(0.25),Complex(0.25,0.0).tan().re,1e-12)
     }
+
+    @Test
+    fun complexTrigonometricProductsKeepFiniteCartesianComponents() {
+        for (sign in listOf(1.0, -1.0)) {
+            val y = sign * 1000.0
+            val tiny = 1e-200
+            val expected = kotlin.math.exp(700.0) * (kotlin.math.exp(300.0) * tiny / 2.0)
+            val sine = Complex(tiny, y).sin()
+            val cosine = Complex(tiny, y).cos()
+            assertTrue(sine.re.isFinite())
+            assertEquals(1.0, sine.re / expected, 1e-12)
+            assertEquals(-sign, cosine.im / expected, 1e-12)
+            assertEquals(0.0, Complex(0.0, y).sin().re)
+            assertTrue(Complex(0.0, y).cos().im == 0.0)
+            val hyperSine = Complex(y, tiny).sinh()
+            val hyperCosine = Complex(y, tiny).cosh()
+            assertEquals(1.0, hyperSine.im / expected, 1e-12)
+            assertEquals(sign, hyperCosine.im / expected, 1e-12)
+            assertTrue(Complex(y, 0.0).sinh().im == 0.0)
+        }
+        assertEquals(kotlin.math.sin(0.5), Complex(0.5, 0.0).sin().re)
+    }
 }

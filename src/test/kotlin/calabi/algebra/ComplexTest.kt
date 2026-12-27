@@ -312,4 +312,16 @@ class ComplexTest {
         assertEquals(1, sortedSetOf(left, right).size)
         assertEquals((-0.0).toRawBits(), left.im.toRawBits())
     }
+    @Test
+    fun normalProductsRetainExactCancellationResidual() {
+        val e = Math.scalb(1.0, -27)
+        val a = Complex(1.0 + e, 1.0)
+        val b = Complex(1.0 - e, 1.0)
+        assertEquals(1.0, (1.0 + e) * (1.0 - e))
+        assertEquals(-e * e, (a * b).re)
+        assertEquals(-e * e, (b * a).re)
+        assertEquals(-e * e, (a * Complex(-1.0, 1.0 - e)).im)
+        assertEquals(2.0, (a * b).im)
+        assertEquals(0.0, (Complex(1.0, 1.0) * Complex(1.0, 1.0)).re)
+    }
 }

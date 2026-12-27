@@ -284,6 +284,9 @@ class Polynomial(
      */
     fun restrictToProjectiveLine(p: HomogeneousPoint, q: HomogeneousPoint): List<Complex> {
         require(isHomogeneous) { "Line restriction requires a homogeneous polynomial" }
+        require(p.coordinates.size == numVariables && q.coordinates.size == numVariables) {
+            "Line coordinates do not match polynomial ring"
+        }
         val d = degree
         val coeffs = Array(d + 1) { Complex.ZERO }
 

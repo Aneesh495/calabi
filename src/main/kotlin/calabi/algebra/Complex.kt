@@ -236,7 +236,20 @@ data class Complex(
     fun cos(): Complex =
         Complex(kotlin.math.cos(re) * kotlin.math.cosh(im), -kotlin.math.sin(re) * kotlin.math.sinh(im))
 
-    fun tan(): Complex = sin() / cos()
+    fun tan(): Complex {
+        // tan(x+iy) approaches ±i as |y| grows. Dividing the overflowing
+        // complex sine and cosine loses that finite result. Scale the
+        // doubled-angle identity by exp(-2|y|), without doubling x.
+        if (re.isFinite() && im.isFinite() && kotlin.math.abs(im) > 20.0) {
+            val t = kotlin.math.exp(-2.0 * kotlin.math.abs(im))
+            val sx = kotlin.math.sin(re)
+            val cx = kotlin.math.cos(re)
+            val denominator = 1.0 + 2.0 * (cx * cx - sx * sx) * t + t * t
+            return Complex(4.0 * sx * cx * t / denominator,
+                Math.copySign((1.0 - t * t) / denominator, im))
+        }
+        return sin() / cos()
+    }
 
     fun sinh(): Complex =
         Complex(kotlin.math.sinh(re) * kotlin.math.cos(im), kotlin.math.cosh(re) * kotlin.math.sin(im))

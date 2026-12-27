@@ -247,4 +247,20 @@ class ComplexTest {
         val ordinary=Complex(1.0,0.5).exp()
         assertEquals(kotlin.math.exp(1.0)*kotlin.math.cos(0.5),ordinary.re)
     }
+    @Test
+    fun complexTangentRetainsFiniteLimitsBeyondHyperbolicOverflow() {
+        for (x in listOf(0.0, 0.25, -1.0, Double.MAX_VALUE)) {
+            val upper = Complex(x, 1000.0).tan()
+            val lower = Complex(x, -1000.0).tan()
+            assertEquals(0.0, kotlin.math.abs(upper.re))
+            assertEquals(1.0, upper.im)
+            assertEquals(0.0, kotlin.math.abs(lower.re))
+            assertEquals(-1.0, lower.im)
+        }
+        val moderate=Complex(0.25,30.0).tan()
+        val expected=kotlin.math.sin(0.5)/kotlin.math.cosh(60.0)
+        assertEquals(1.0,moderate.re/expected,1e-12)
+        assertEquals(1.0,moderate.im,1e-14)
+        assertEquals(kotlin.math.tan(0.25),Complex(0.25,0.0).tan().re,1e-12)
+    }
 }

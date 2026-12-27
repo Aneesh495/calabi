@@ -296,4 +296,20 @@ class ComplexTest {
         assertEquals(25.0, Complex(3.0, 4.0).normSq())
         assertEquals(Double.POSITIVE_INFINITY, Complex(Double.MAX_VALUE, Double.MAX_VALUE).normSq())
     }
+    @Test
+    fun complexEqualityAndOrderingAgreeForAllSpecialCoordinates() {
+        val values = listOf(-Double.POSITIVE_INFINITY, -1.0, -0.0, 0.0, 1.0,
+            Double.POSITIVE_INFINITY, Double.NaN, Double.fromBits(0x7ff8000000000001L))
+        for (a in values) for (b in values) for (c in values) for (d in values) {
+            val left = Complex(a, b)
+            val right = Complex(c, d)
+            assertEquals(left.compareTo(right) == 0, left == right)
+            if (left == right) assertEquals(left.hashCode(), right.hashCode())
+        }
+        val left = Complex(Double.NaN, -0.0)
+        val right = Complex(Double.fromBits(0x7ff8000000000001L), 0.0)
+        assertEquals(1, hashSetOf(left, right).size)
+        assertEquals(1, sortedSetOf(left, right).size)
+        assertEquals((-0.0).toRawBits(), left.im.toRawBits())
+    }
 }

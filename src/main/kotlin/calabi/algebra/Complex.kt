@@ -320,7 +320,9 @@ data class Complex(
         val rB = if (other.re == 0.0) 0.0 else other.re
         val iA = if (im == 0.0) 0.0 else im
         val iB = if (other.im == 0.0) 0.0 else other.im
-        return rA == rB && iA == iB
+        // Match Double.compareTo and Double.hashCode for canonical NaNs as well
+        // as normalized signed zeros. Raw branch-cut signs remain stored.
+        return rA.toBits() == rB.toBits() && iA.toBits() == iB.toBits()
     }
 
     override fun hashCode(): Int {

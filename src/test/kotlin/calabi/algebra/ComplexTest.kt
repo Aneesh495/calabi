@@ -225,4 +225,26 @@ class ComplexTest {
         assertEquals(0.0,neg.im)
         assertEquals(Complex(-5.0,10.0), Complex(1.0,2.0)*Complex(3.0,4.0))
     }
+
+    @Test
+    fun complexExpRetainsRepresentableComponentsWhenMagnitudeOverflows() {
+        for (phase in listOf(0.0,-0.0)) {
+            val z=Complex(1000.0,phase).exp()
+            assertEquals(Double.POSITIVE_INFINITY,z.re)
+            assertEquals(phase.toRawBits(),z.im.toRawBits())
+        }
+        for (phase in listOf(1e-3,-1e-3,1e-200,-1e-200)) {
+            val z=Complex(710.0,phase).exp()
+            val expected=kotlin.math.exp(700.0)*(kotlin.math.exp(10.0)*kotlin.math.sin(phase))
+            assertTrue(z.im.isFinite())
+            assertEquals(1.0,z.im/expected,1e-12)
+        }
+        val nearImaginary=Complex(710.0,PI/2.0).exp()
+        val expected=kotlin.math.exp(700.0)*(kotlin.math.exp(10.0)*kotlin.math.cos(PI/2.0))
+        assertTrue(nearImaginary.re.isFinite())
+        assertEquals(1.0,nearImaginary.re/expected,1e-12)
+        assertEquals(Double.POSITIVE_INFINITY,nearImaginary.im)
+        val ordinary=Complex(1.0,0.5).exp()
+        assertEquals(kotlin.math.exp(1.0)*kotlin.math.cos(0.5),ordinary.re)
+    }
 }

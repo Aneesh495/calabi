@@ -140,7 +140,31 @@ data class Rational(
         return signed(Math.scalb(coefficient.toDouble(), quantum))
     }
 
-    override fun toFloat(): Float = toDouble().toFloat()
+    override fun toFloat(): Float {
+        if (num.signum() == 0) return 0.0f
+        val magnitude = num.abs()
+        fun signed(x: Float): Float = if (num.signum() < 0) -x else x
+
+        // Round to the binary32 quantum directly; conversion through Double
+        // can erase which side of a binary32 midpoint the exact rational lies.
+        var exponent = magnitude.bitLength() - den.bitLength()
+        if (exponent > 128) return signed(Float.POSITIVE_INFINITY)
+        if (exponent < -150) return signed(0.0f)
+        val belowPower = if (exponent >= 0) magnitude < den.shiftLeft(exponent)
+                         else magnitude.shiftLeft(-exponent) < den
+        if (belowPower) exponent -= 1
+        if (exponent > 127) return signed(Float.POSITIVE_INFINITY)
+        if (exponent < -150) return signed(0.0f)
+        val quantum = if (exponent < -126) -149 else exponent - 23
+        val scaledNum = if (quantum < 0) magnitude.shiftLeft(-quantum) else magnitude
+        val scaledDen = if (quantum > 0) den.shiftLeft(quantum) else den
+        val qr = scaledNum.divideAndRemainder(scaledDen)
+        val halfway = qr[1].shiftLeft(1).compareTo(scaledDen)
+        val coefficient = if (halfway > 0 || (halfway == 0 && qr[0].testBit(0)))
+            qr[0].add(BigInteger.ONE) else qr[0]
+        // The rounded coefficient is at most 2^24, exactly representable.
+        return signed(Math.scalb(coefficient.toFloat(), quantum))
+    }
     override fun toLong(): Long = num.divide(den).toLong()
     override fun toInt(): Int = toLong().toInt()
     override fun toShort(): Short = toLong().toShort()

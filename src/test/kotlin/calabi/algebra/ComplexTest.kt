@@ -358,4 +358,21 @@ class ComplexTest {
         }
         assertEquals(Complex(2.0, 1.0), Complex(3.0, 4.0).sqrt())
     }
+
+    @Test
+    fun complexExpDoesNotRoundSubnormalRadiusBeforeCartesianComponents() {
+        // exp(-745) / MIN_VALUE is approximately 0.571, while
+        // cos(0.6) and sin(0.6) scale this below the half-unit threshold.
+        for (phase in listOf(0.6, -0.6)) {
+            val z = Complex(-745.0, phase).exp()
+            assertEquals(0.0.toRawBits(), z.re.toRawBits())
+            assertEquals(Math.copySign(0.0,phase).toRawBits(), z.im.toRawBits())
+        }
+        val axis = Complex(-745.0, -0.0).exp()
+        assertEquals(Double.MIN_VALUE, axis.re)
+        assertEquals((-0.0).toRawBits(), axis.im.toRawBits())
+        val control = Complex(-744.0, 0.6).exp()
+        assertEquals(Double.MIN_VALUE, control.re)
+        assertEquals(Double.MIN_VALUE, control.im)
+    }
 }

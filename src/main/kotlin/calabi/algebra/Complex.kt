@@ -166,9 +166,9 @@ data class Complex(
         val r = kotlin.math.exp(re)
         val c = kotlin.math.cos(im)
         val s = kotlin.math.sin(im)
-        if (r.isInfinite() && re.isFinite() && im.isFinite()) {
-            // The radial magnitude can overflow while either Cartesian
-            // component is still representable. Combine in log space,
+        if ((r.isInfinite() || (r > 0.0 && r < java.lang.Double.MIN_NORMAL)) && re.isFinite() && im.isFinite()) {
+            // The radial magnitude can overflow or round to a subnormal
+            // before its Cartesian components are formed. Combine in log space,
             // keeping the exact signed-zero axis as a separate case.
             fun scaled(component: Double): Double =
                 if (component == 0.0) component

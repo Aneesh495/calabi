@@ -55,7 +55,9 @@ data class Complex(
         if (re.isFinite() && im.isFinite() && other.re.isFinite() && other.im.isFinite() &&
             (fragile(re, other.re, ac) || fragile(im, other.im, bd) ||
              fragile(re, other.im, ad) || fragile(im, other.re, bc) ||
-             !real.isFinite() || !imaginary.isFinite())) {
+             !real.isFinite() || !imaginary.isFinite() ||
+             (real == 0.0 && ac != 0.0 && bd != 0.0) ||
+             (imaginary == 0.0 && ad != 0.0 && bc != 0.0))) {
             val a = BigDecimal(re)
             val b = BigDecimal(im)
             val c = BigDecimal(other.re)

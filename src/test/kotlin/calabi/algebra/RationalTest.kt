@@ -143,4 +143,22 @@ class RationalTest {
         assertEquals(Double.POSITIVE_INFINITY, Rational.of(overflowTie, BigInteger.ONE).toDouble())
         assertEquals(Double.MAX_VALUE, Rational.of(overflowTie.subtract(BigInteger.ONE), BigInteger.ONE).toDouble())
     }
+    @Test
+    fun rationalFloatConversionRoundsDirectlyAtBinary32Boundaries() {
+        val one = BigInteger.ONE
+        val d = one.shiftLeft(60)
+        val midpoint = d.add(one.shiftLeft(36))
+        assertEquals(1.0f.toRawBits(), Rational.of(midpoint, d).toFloat().toRawBits())
+        assertEquals(Math.nextUp(1.0f).toRawBits(), Rational.of(midpoint.add(one), d).toFloat().toRawBits())
+        assertEquals(1.0f.toRawBits(), Rational.of(midpoint.subtract(one), d).toFloat().toRawBits())
+        assertEquals(Math.nextDown(-1.0f).toRawBits(), Rational.of(midpoint.add(one).negate(), d).toFloat().toRawBits())
+        val underflowDen = one.shiftLeft(210)
+        val underflowMid = one.shiftLeft(60)
+        assertEquals(0, Rational.of(underflowMid, underflowDen).toFloat().toRawBits())
+        assertEquals(1, Rational.of(underflowMid.add(one), underflowDen).toFloat().toRawBits())
+        assertEquals(Int.MIN_VALUE, Rational.of(underflowMid.negate(), underflowDen).toFloat().toRawBits())
+        val overflowMid = one.shiftLeft(128).subtract(one.shiftLeft(103))
+        assertEquals(Float.POSITIVE_INFINITY, Rational.of(overflowMid, one).toFloat())
+        assertEquals(Float.MAX_VALUE, Rational.of(overflowMid.subtract(one), one).toFloat())
+    }
 }

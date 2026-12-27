@@ -111,7 +111,18 @@ data class Complex(
     /**
      * Squared Euclidean modulus |z|^2 = re^2 + im^2.
      */
-    fun normSq(): Double = re * re + im * im
+    fun normSq(): Double {
+        val ordinary = re * re + im * im
+        // Two individually underflowed squares can sum to a representable
+        // subnormal. Retain exact represented operands in that boundary.
+        if (re.isFinite() && im.isFinite() && ordinary < java.lang.Double.MIN_NORMAL &&
+            (re != 0.0 || im != 0.0)) {
+            val a = BigDecimal(re)
+            val b = BigDecimal(im)
+            return a.multiply(a).add(b.multiply(b)).toDouble()
+        }
+        return ordinary
+    }
 
     /**
      * Euclidean modulus |z| = sqrt(re^2 + im^2).

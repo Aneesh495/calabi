@@ -184,7 +184,9 @@ class Polynomial(
         Polynomial(numVariables, terms.mapValues { -it.value })
 
     operator fun times(scalar: Complex): Polynomial {
-        if (scalar.isZero(1e-15)) return zero(numVariables)
+        // A tiny nonzero scalar can produce a substantial coefficient.
+        // Prune only the scaled terms, not the scalar itself.
+        if (scalar.re == 0.0 && scalar.im == 0.0) return zero(numVariables)
         val newTerms = terms.mapValues { it.value * scalar }.filterValues { !it.isZero(1e-15) }
         return Polynomial(numVariables, newTerms)
     }

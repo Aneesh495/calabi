@@ -131,4 +131,16 @@ class MultiIndexOrderingTest {
         assertEquals(3, copied.degree)
         assertEquals(equivalent, p.copy())
     }
+    @Test
+    fun projectiveLineRestrictionRejectsMismatchedCoordinateArity() {
+        val p = Polynomial.fermat(2, 1)
+        val a = HomogeneousPoint.ofDoubles(1.0, 2.0)
+        val b = HomogeneousPoint.ofDoubles(3.0, 4.0)
+        val wrong = HomogeneousPoint.ofDoubles(1.0, 2.0, 3.0)
+        assertThrows<IllegalArgumentException> { p.restrictToProjectiveLine(wrong, b) }
+        assertThrows<IllegalArgumentException> { p.restrictToProjectiveLine(a, wrong) }
+        assertThrows<IllegalArgumentException> { Polynomial.fermat(3, 1).restrictToProjectiveLine(a, b) }
+        assertThrows<IllegalArgumentException> { Polynomial.zero(2).restrictToProjectiveLine(a, wrong) }
+        assertEquals(listOf(Complex.ofReal(3.0), Complex.ofReal(7.0)), p.restrictToProjectiveLine(a, b))
+    }
 }

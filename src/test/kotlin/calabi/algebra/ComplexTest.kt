@@ -285,4 +285,15 @@ class ComplexTest {
         }
         assertEquals(kotlin.math.sin(0.5), Complex(0.5, 0.0).sin().re)
     }
+
+    @Test
+    fun squaredNormRoundsAggregateSubnormalOnlyOnce() {
+        val tiny = 1.2e-162
+        assertEquals(0.0, tiny * tiny)
+        assertEquals(Double.MIN_VALUE, Complex(tiny, tiny).normSq())
+        assertEquals(Double.MIN_VALUE, Complex(-tiny, tiny).normSq())
+        assertEquals(0.0, Complex(tiny, 0.0).normSq())
+        assertEquals(25.0, Complex(3.0, 4.0).normSq())
+        assertEquals(Double.POSITIVE_INFINITY, Complex(Double.MAX_VALUE, Double.MAX_VALUE).normSq())
+    }
 }

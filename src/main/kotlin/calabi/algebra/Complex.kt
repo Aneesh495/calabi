@@ -143,7 +143,18 @@ data class Complex(
      */
     fun exp(): Complex {
         val r = kotlin.math.exp(re)
-        return Complex(r * kotlin.math.cos(im), r * kotlin.math.sin(im))
+        val c = kotlin.math.cos(im)
+        val s = kotlin.math.sin(im)
+        if (r.isInfinite() && re.isFinite() && im.isFinite()) {
+            // The radial magnitude can overflow while either Cartesian
+            // component is still representable. Combine in log space,
+            // keeping the exact signed-zero axis as a separate case.
+            fun scaled(component: Double): Double =
+                if (component == 0.0) component
+                else Math.copySign(kotlin.math.exp(re + kotlin.math.ln(kotlin.math.abs(component))), component)
+            return Complex(scaled(c), scaled(s))
+        }
+        return Complex(r * c, r * s)
     }
 
     /**

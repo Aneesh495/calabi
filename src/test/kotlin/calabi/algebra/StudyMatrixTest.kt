@@ -179,4 +179,55 @@ class StudyMatrixTest {
         assertFailsWith<IllegalArgumentException> { studyClosedWalkProfile(listOf(listOf(0,1),listOf(0,0)),3) }
         assertFailsWith<IllegalArgumentException> { studyClosedWalkProfile(graph(2,1),33) }
     }
+
+    @Test
+    fun commonNeighborMotifsMatchLiteralSubsetsAndRefineCospectralGraphs() {
+        fun graph(n: Int, mask: Int): List<List<Int>> {
+            val a = List(n) { MutableList(n) { 0 } }
+            var bit = 0
+            for (i in 0 until n) for (j in i+1 until n) {
+                val e = (mask shr bit++) and 1
+                a[i][j] = e
+                a[j][i] = e
+            }
+            return a
+        }
+        var cases = 0
+        var triangles = 0L
+        var cycles = 0L
+        var cliques = 0L
+        for (n in 0..5) for (mask in 0 until (1 shl (n*(n-1)/2))) {
+            val a = graph(n,mask)
+            var t = 0L
+            var c = 0L
+            var k = 0L
+            for (i in 0 until n) for (j in i+1 until n) for (l in j+1 until n) {
+                if (a[i][j]*a[j][l]*a[l][i] == 1) t++
+                for (m in l+1 until n) {
+                    c += a[i][j]*a[j][l]*a[l][m]*a[m][i]
+                    c += a[i][j]*a[j][m]*a[m][l]*a[l][i]
+                    c += a[i][l]*a[l][j]*a[j][m]*a[m][i]
+                    k += a[i][j]*a[i][l]*a[i][m]*a[j][l]*a[j][m]*a[l][m]
+                }
+            }
+            assertEquals(StudyGraphMotifs(t,c,k),studyGraphMotifs(a))
+            triangles += t; cycles += c; cliques += k; cases++
+        }
+        assertEquals(1100,cases)
+        assertEquals(1313L,triangles)
+        assertEquals(972L,cycles)
+        assertEquals(81L,cliques)
+        val rook = List(16) { i -> List(16) { j ->
+            if (i != j && (i/4 == j/4 || i%4 == j%4)) 1 else 0
+        } }
+        val differences = setOf(1 to 0, 3 to 0, 0 to 1, 0 to 3, 1 to 1, 3 to 3)
+        val shrikhande = List(16) { i -> List(16) { j ->
+            if (((i/4-j/4+4)%4 to (i%4-j%4+4)%4) in differences) 1 else 0
+        } }
+        assertEquals(8L, studyGraphMotifs(rook).fourCliques)
+        assertEquals(0L, studyGraphMotifs(shrikhande).fourCliques)
+        assertEquals(studyGraphMotifs(rook).triangles,studyGraphMotifs(shrikhande).triangles)
+        assertEquals(studyGraphMotifs(rook).fourCycles,studyGraphMotifs(shrikhande).fourCycles)
+        assertFailsWith<IllegalArgumentException> { studyGraphMotifs(listOf(listOf(1))) }
+    }
 }

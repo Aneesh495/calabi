@@ -175,3 +175,34 @@ fun studyClosedWalkProfile(adjacency: List<List<Int>>, order: Int): StudyWalkPro
     })
     return StudyWalkProfile(ordered, traces.toList())
 }
+
+
+/** Exact counts of (not necessarily induced) undirected triangle,
+ * four-cycle and four-clique motifs in a small synthetic graph.
+ * Common neighbors are counted by vertex and edge, not eigenvalues.
+ */
+data class StudyGraphMotifs(val triangles: Long, val fourCycles: Long, val fourCliques: Long)
+
+fun studyGraphMotifs(adjacency: List<List<Int>>): StudyGraphMotifs {
+    val n = adjacency.size
+    require(n in 0..32 && adjacency.all { row -> row.size == n && row.all { it in 0..1 } })
+    require((0 until n).all { i -> adjacency[i][i] == 0 &&
+        (0 until n).all { j -> adjacency[i][j] == adjacency[j][i] } })
+    var triangleMass = 0L
+    var cycleMass = 0L
+    var cliqueMass = 0L
+    for (i in 0 until n) for (j in i+1 until n) {
+        val common = (0 until n).filter { k -> adjacency[i][k] == 1 && adjacency[j][k] == 1 }
+        cycleMass += common.size.toLong() * (common.size - 1) / 2
+        if (adjacency[i][j] == 1) {
+            triangleMass += common.size
+            for (u in common.indices) for (v in u+1 until common.size) {
+                cliqueMass += adjacency[common[u]][common[v]]
+            }
+        }
+    }
+    // Triangle: 3 edges. Four-cycle: 2 pairs of opposite vertices.
+    // Four-clique: 6 choices of an edge with its other two adjacent neighbors.
+    check(triangleMass % 3L == 0L && cycleMass % 2L == 0L && cliqueMass % 6L == 0L)
+    return StudyGraphMotifs(triangleMass / 3, cycleMass / 2, cliqueMass / 6)
+}

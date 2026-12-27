@@ -207,4 +207,22 @@ class ComplexTest {
             a / Complex.ZERO
         }
     }
+    @Test
+    fun multiplicationRoundsFiniteExtremeProductsOnlyAfterAddition() {
+        val max=Double.MAX_VALUE
+        val huge=Complex(max,max)*Complex(2.0,2.0)
+        assertEquals(0.0,huge.re)
+        assertEquals(Double.POSITIVE_INFINITY,huge.im)
+        val pure=Complex(max,max)*Complex(2.0,-2.0)
+        assertEquals(Double.POSITIVE_INFINITY,pure.re)
+        assertEquals(0.0,pure.im)
+        val tiny=1.2e-162
+        val sub=Complex(tiny,tiny)*Complex(tiny,-tiny)
+        assertEquals(Double.MIN_VALUE,sub.re)
+        assertEquals(0.0,sub.im)
+        val neg=Complex(-tiny,-tiny)*Complex(tiny,-tiny)
+        assertEquals(-Double.MIN_VALUE,neg.re)
+        assertEquals(0.0,neg.im)
+        assertEquals(Complex(-5.0,10.0), Complex(1.0,2.0)*Complex(3.0,4.0))
+    }
 }

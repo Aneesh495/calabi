@@ -96,4 +96,24 @@ class PolynomialTest {
             "Line restriction mismatch: polyVal=$polyVal vs directVal=$directVal"
         )
     }
+
+    @Test
+    fun scalarPruningUsesScaledCoefficientsNotScalarMagnitude() {
+        val x = MultiIndex.of(1)
+        val constant = MultiIndex.of(0)
+        val large = Math.scalb(1.0, 60)
+        val small = Math.scalb(1.0, -60)
+        val p = Polynomial(1, mapOf(x to Complex(large, -large), constant to Complex.ONE))
+        val realScaled = p * small
+        assertEquals(setOf(x), realScaled.terms.keys)
+        val real = realScaled.terms.getValue(x)
+        assertEquals(1.0, real.re)
+        assertEquals(-1.0, real.im)
+        val imaginary = (p * Complex(0.0, small)).terms.getValue(x)
+        assertEquals(1.0, imaginary.re)
+        assertEquals(1.0, imaginary.im)
+        assertTrue((p * 0.0).terms.isEmpty())
+        assertTrue((Polynomial.monomial(Complex.ONE, x) * small).terms.isEmpty())
+    }
+
 }

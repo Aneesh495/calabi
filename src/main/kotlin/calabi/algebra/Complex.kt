@@ -230,11 +230,27 @@ data class Complex(
 
     fun pow(p: Double): Complex = pow(Complex(p, 0.0))
 
+    // A hyperbolic factor can overflow even when a small trigonometric
+    // coefficient leaves its Cartesian component finite. Keep exact axes.
+    private fun hyperbolicProduct(coefficient: Double, argument: Double, odd: Boolean): Double {
+        val factor = if (odd) kotlin.math.sinh(argument) else kotlin.math.cosh(argument)
+        if (!factor.isInfinite() || !argument.isFinite() || !coefficient.isFinite()) {
+            return coefficient * factor
+        }
+        val signed = if (odd) coefficient * Math.copySign(1.0, argument) else coefficient
+        if (signed == 0.0) return signed
+        val logMagnitude = kotlin.math.abs(argument) +
+            kotlin.math.ln(kotlin.math.abs(signed)) - kotlin.math.ln(2.0)
+        return Math.copySign(kotlin.math.exp(logMagnitude), signed)
+    }
+
     fun sin(): Complex =
-        Complex(kotlin.math.sin(re) * kotlin.math.cosh(im), kotlin.math.cos(re) * kotlin.math.sinh(im))
+        Complex(hyperbolicProduct(kotlin.math.sin(re), im, false),
+            hyperbolicProduct(kotlin.math.cos(re), im, true))
 
     fun cos(): Complex =
-        Complex(kotlin.math.cos(re) * kotlin.math.cosh(im), -kotlin.math.sin(re) * kotlin.math.sinh(im))
+        Complex(hyperbolicProduct(kotlin.math.cos(re), im, false),
+            hyperbolicProduct(-kotlin.math.sin(re), im, true))
 
     fun tan(): Complex {
         // tan(x+iy) approaches ±i as |y| grows. Dividing the overflowing
@@ -252,10 +268,12 @@ data class Complex(
     }
 
     fun sinh(): Complex =
-        Complex(kotlin.math.sinh(re) * kotlin.math.cos(im), kotlin.math.cosh(re) * kotlin.math.sin(im))
+        Complex(hyperbolicProduct(kotlin.math.cos(im), re, true),
+            hyperbolicProduct(kotlin.math.sin(im), re, false))
 
     fun cosh(): Complex =
-        Complex(kotlin.math.cosh(re) * kotlin.math.cos(im), kotlin.math.sinh(re) * kotlin.math.sin(im))
+        Complex(hyperbolicProduct(kotlin.math.cos(im), re, false),
+            hyperbolicProduct(kotlin.math.sin(im), re, true))
 
     /**
      * Approximate equality check with absolute and relative tolerance.

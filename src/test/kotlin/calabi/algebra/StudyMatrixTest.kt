@@ -53,4 +53,43 @@ class StudyMatrixTest {
             assertEquals(z,reduced.reduced)
         }
     }
+    @Test
+    fun exactUnitTransfersReplayEveryBoundedMajorizationPair() {
+        fun samples(n: Int, lo: Int): List<List<Int>> =
+            if (n == 0) listOf(emptyList()) else (lo..6).flatMap { x ->
+                samples(n-1,x).map { listOf(x) + it }
+            }
+        var pairs=0
+        var reachable=0
+        var maxSteps=0
+        for (n in 1..5) for (group in samples(n,0).groupBy { it.sum() }.values)
+            for (a in group) for (b in group) {
+                pairs++
+                val expected = (1..n).all { k -> a.takeLast(k).sum() >= b.takeLast(k).sum() }
+                val trace = studyEqualization(a,b)
+                assertEquals(expected, trace != null)
+                if (trace == null) continue
+                reachable++
+                maxSteps=maxOf(maxSteps, trace.size)
+                var state=a.sortedDescending()
+                for (step in trace) {
+                    assertEquals(state,step.before)
+                    val next=state.toMutableList()
+                    val oldSquare=state.sumOf { it*it }
+                    assertTrue(next[step.donor] - next[step.recipient] >= 2)
+                    next[step.donor] -= 1
+                    next[step.recipient] += 1
+                    assertEquals(next.sortedDescending(),step.after)
+                    assertEquals(a.sum(),step.after.sum())
+                    assertTrue(step.after.sumOf { it*it } < oldSquare)
+                    state=step.after
+                }
+                assertEquals(b.sortedDescending(),state)
+            }
+        assertEquals(13933,pairs)
+        assertEquals(6367,reachable)
+        assertEquals(6,maxSteps)
+        assertNull(studyEqualization(listOf(0,3,3),listOf(1,1,4)))
+        assertNull(studyEqualization(listOf(1,1,4),listOf(0,3,3)))
+    }
 }

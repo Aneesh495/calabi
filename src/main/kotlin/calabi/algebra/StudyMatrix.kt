@@ -117,3 +117,20 @@ fun studyEqualization(source: List<Int>, target: List<Int>): List<StudyEqualizat
     }
     return result
 }
+
+
+/** A nonzero finite difference contradicts a claimed degree bound on
+ * consecutive abstract rational samples. This is a finite consistency
+ * witness, not a guarantee about samples outside the observed prefix.
+ */
+data class StudyDegreeObstruction(val start: Int, val order: Int, val difference: Rational)
+
+fun studyDegreeObstruction(samples: List<Rational>, degree: Int): StudyDegreeObstruction? {
+    require(samples.size in 1..32 && degree in 0..31)
+    require(samples.all { it == Rational.of(it.num, it.den) && StudyMatrix.bounded(it) })
+    if (degree >= samples.lastIndex) return null
+    var row = samples.toList()
+    repeat(degree + 1) { row = row.zipWithNext { a,b -> b-a } }
+    val start = row.indexOfFirst { it != Rational.ZERO }
+    return if (start < 0) null else StudyDegreeObstruction(start, degree+1, row[start])
+}

@@ -92,4 +92,41 @@ class StudyMatrixTest {
         assertNull(studyEqualization(listOf(0,3,3),listOf(1,1,4)))
         assertNull(studyEqualization(listOf(1,1,4),listOf(0,3,3)))
     }
+
+
+    @Test
+    fun finiteDegreeObstructionAgreesWithExactVandermondeConsistency() {
+        var checked=0
+        var inconsistent=0
+        for (mask in 0 until 625) {
+            var m=mask
+            val samples=List(4) { val x=m%5-2; m/=5; Rational.of(x) }
+            for (degree in 0..3) {
+                val matrix=StudyMatrix(4,degree+2,List(4) { i ->
+                    List(degree+1) { j -> Rational.of(i).pow(j) } + samples[i]
+                })
+                val r=assertNotNull(reduceStudyMatrix(matrix))
+                val expected=r.pivots.contains(degree+1)
+                val witness=studyDegreeObstruction(samples,degree)
+                assertEquals(expected,witness!=null)
+                checked++
+                if (witness!=null) {
+                    inconsistent++
+                    val direct=(0..witness.order).fold(Rational.ZERO) { total,k ->
+                        val sign=if ((witness.order-k)%2==0) 1 else -1
+                        total + samples[witness.start+k] *
+                            Rational.of(Rational.binomial(witness.order,k),java.math.BigInteger.ONE) * sign
+                    }
+                    assertEquals(direct,witness.difference)
+                    assertTrue(direct!=Rational.ZERO)
+                }
+            }
+        }
+        assertEquals(2500,checked)
+        assertTrue(inconsistent>0)
+        val a=listOf(1,-1,-2,-2).map { Rational.of(it) }
+        assertNull(studyDegreeObstruction(a,2))
+        assertNull(studyDegreeObstruction(a+Rational.of(-1),2))
+        assertNotNull(studyDegreeObstruction(a+Rational.ZERO,2))
+    }
 }

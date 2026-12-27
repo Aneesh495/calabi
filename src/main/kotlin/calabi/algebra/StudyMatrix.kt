@@ -1,5 +1,7 @@
 package calabi.algebra
 
+import java.math.BigInteger
+
 /** Dimension-explicit matrices over Q for a bounded, abstract algebra study.
  * Empty source/target spaces retain their dimensions. No floating point.
  */
@@ -133,4 +135,43 @@ fun studyDegreeObstruction(samples: List<Rational>, degree: Int): StudyDegreeObs
     repeat(degree + 1) { row = row.zipWithNext { a,b -> b-a } }
     val start = row.indexOfFirst { it != Rational.ZERO }
     return if (start < 0) null else StudyDegreeObstruction(start, degree+1, row[start])
+}
+
+
+/** Exact vertexwise closed-walk profiles of an abstract simple graph.
+ * Sorted multiset is independent of vertex labels; its sum at each
+ * order is the corresponding trace. This refines trace moments but
+ * is not a complete graph-isomorphism invariant.
+ */
+data class StudyWalkProfile(
+    val vertexProfiles: List<List<BigInteger>>,
+    val traces: List<BigInteger>
+)
+
+fun studyClosedWalkProfile(adjacency: List<List<Int>>, order: Int): StudyWalkProfile {
+    val n = adjacency.size
+    require(n in 0..12 && order in 0..32)
+    require(adjacency.all { row -> row.size == n && row.all { it in 0..1 } })
+    require((0 until n).all { i -> adjacency[i][i] == 0 &&
+        (0 until n).all { j -> adjacency[i][j] == adjacency[j][i] } })
+    val profiles = List(n) { mutableListOf<BigInteger>() }
+    val traces = mutableListOf<BigInteger>()
+    var power = List(n) { i -> List(n) { j -> if (i == j) BigInteger.ONE else BigInteger.ZERO } }
+    repeat(order) {
+        power = List(n) { i -> List(n) { j ->
+            (0 until n).filter { k -> adjacency[k][j] == 1 }
+                .fold(BigInteger.ZERO) { total, k -> total + power[i][k] }
+        } }
+        var trace = BigInteger.ZERO
+        for (i in 0 until n) {
+            profiles[i].add(power[i][i])
+            trace += power[i][i]
+        }
+        traces.add(trace)
+    }
+    val ordered = profiles.map { it.toList() }.sortedWith(Comparator { x, y ->
+        val different = x.indices.firstOrNull { x[it] != y[it] }
+        if (different == null) 0 else x[different].compareTo(y[different])
+    })
+    return StudyWalkProfile(ordered, traces.toList())
 }

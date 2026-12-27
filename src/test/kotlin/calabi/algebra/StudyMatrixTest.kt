@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
+import java.math.BigInteger
 
 class StudyMatrixTest {
     @Test
@@ -128,5 +130,53 @@ class StudyMatrixTest {
         assertNull(studyDegreeObstruction(a,2))
         assertNull(studyDegreeObstruction(a+Rational.of(-1),2))
         assertNotNull(studyDegreeObstruction(a+Rational.ZERO,2))
+    }
+
+    @Test
+    fun closedWalkVertexProfilesRefineTracesWithLiteralGraphOracle() {
+        fun graph(n: Int, mask: Int): List<List<Int>> {
+            val a = List(n) { MutableList(n) { 0 } }
+            var bit = 0
+            for (i in 0 until n) for (j in i+1 until n) {
+                val edge = (mask shr bit++) and 1
+                a[i][j] = edge
+                a[j][i] = edge
+            }
+            return a
+        }
+        fun count(a: List<List<Int>>, root: Int, v: Int, remaining: Int): Int {
+            if (remaining == 0) return if (v == root) 1 else 0
+            return a.indices.filter { a[v][it] == 1 }.sumOf { count(a,root,it,remaining-1) }
+        }
+        var cases = 0
+        var controls = 0
+        for (n in 0..5) for (mask in 0 until (1 shl (n*(n-1)/2))) {
+            val a = graph(n, mask)
+            val literal = (0 until n).map { v -> (1..5).map { k ->
+                BigInteger.valueOf(count(a,v,v,k).toLong())
+            } }
+            val profile = studyClosedWalkProfile(a, 5)
+            assertEquals(literal.groupingBy { it }.eachCount(),
+                profile.vertexProfiles.groupingBy { it }.eachCount())
+            for (k in 0 until 5) {
+                assertEquals(literal.fold(BigInteger.ZERO) { sum, row -> sum + row[k] },
+                    profile.traces[k])
+                controls++
+            }
+            val reversed = a.reversed().map { it.reversed() }
+            assertEquals(profile, studyClosedWalkProfile(reversed, 5))
+            cases++
+        }
+        assertEquals(1100,cases)
+        assertEquals(5500,controls)
+        val star = studyClosedWalkProfile(graph(5,15), 32)
+        val cycle = studyClosedWalkProfile(graph(5,54), 32)
+        assertEquals(star.traces, cycle.traces)
+        assertTrue(star.vertexProfiles != cycle.vertexProfiles)
+        assertEquals(BigInteger.valueOf(2).pow(33), star.traces.last())
+        assertEquals(emptyList(), studyClosedWalkProfile(graph(0,0),0).vertexProfiles)
+        assertFailsWith<IllegalArgumentException> { studyClosedWalkProfile(listOf(listOf(1)),3) }
+        assertFailsWith<IllegalArgumentException> { studyClosedWalkProfile(listOf(listOf(0,1),listOf(0,0)),3) }
+        assertFailsWith<IllegalArgumentException> { studyClosedWalkProfile(graph(2,1),33) }
     }
 }

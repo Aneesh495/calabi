@@ -375,4 +375,51 @@ class ComplexTest {
         assertEquals(Double.MIN_VALUE, control.re)
         assertEquals(Double.MIN_VALUE, control.im)
     }
+
+    // Native matrix integration controls live in this existing, explicitly executed
+    // Kotlin suite so factorization regressions cannot be silently omitted.
+    @Test
+    fun choleskyRejectsNonHermitianAndNonfiniteMatrices() {
+        val nonHermitian = calabi.linalg.ComplexMatrix.identity(2)
+        nonHermitian.set(0, 1, Complex(3.0, 2.0))
+        assertThrows<IllegalArgumentException> { calabi.linalg.Cholesky.factorize(nonHermitian) }
+        val imaginaryDiagonal = calabi.linalg.ComplexMatrix.identity(2)
+        imaginaryDiagonal.set(0, 0, Complex(1.0, 1.0))
+        assertThrows<IllegalArgumentException> { calabi.linalg.Cholesky.factorize(imaginaryDiagonal) }
+        val invalid = calabi.linalg.ComplexMatrix.identity(2)
+        invalid.set(0, 1, Complex(Double.NaN, 0.0))
+        assertTrue(!invalid.isHermitian())
+        assertThrows<IllegalArgumentException> { calabi.linalg.Cholesky.factorize(invalid) }
+        val infinite = calabi.linalg.ComplexMatrix.identity(2)
+        infinite.set(1, 1, Complex(Double.POSITIVE_INFINITY, 0.0))
+        assertTrue(!infinite.isHermitian())
+        assertThrows<IllegalArgumentException> { calabi.linalg.Cholesky.factorize(infinite) }
+    }
+
+    @Test
+    fun qrAndCholeskyPreserveFiniteWellConditionedScaleExtremes() {
+        for (scale in listOf(1e-200, 1e200)) {
+            val input = calabi.linalg.ComplexMatrix(3, 2)
+            input.set(0, 0, Complex(scale, scale))
+            input.set(1, 1, Complex(scale, -scale))
+            val qr = calabi.linalg.QRFactorization.factorize(input)
+            val restored = qr.q * qr.r
+            for (i in 0..2) for (j in 0..1) {
+                assertEquals(input.getRe(i,j)/scale, restored.getRe(i,j)/scale, 1e-12)
+                assertEquals(input.getIm(i,j)/scale, restored.getIm(i,j)/scale, 1e-12)
+            }
+            val identity = qr.q.conjugateTranspose() * qr.q
+            for (i in 0..1) for (j in 0..1)
+                assertEquals(if (i==j) 1.0 else 0.0, identity.getRe(i,j), 1e-12)
+            val diagonal = calabi.linalg.ComplexMatrix.identity(2) * scale
+            val l = calabi.linalg.Cholesky.factorize(diagonal).lMatrix
+            val reconstructed = l * l.conjugateTranspose()
+            assertEquals(1.0, reconstructed.getRe(0,0)/scale, 1e-12)
+            assertEquals(1.0, reconstructed.getRe(1,1)/scale, 1e-12)
+        }
+        val dependent = calabi.linalg.ComplexMatrix(2, 2)
+        dependent.set(0,0,Complex.ONE)
+        dependent.set(0,1,Complex.ONE)
+        assertThrows<IllegalArgumentException> { calabi.linalg.QRFactorization.factorize(dependent) }
+    }
 }

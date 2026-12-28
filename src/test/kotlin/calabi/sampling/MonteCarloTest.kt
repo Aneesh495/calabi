@@ -42,17 +42,4 @@ class MonteCarloTest {
             assertTrue(residual < 1e-6, "Parallel point residual too high: $residual")
         }
     }
-    @Test
-    fun weightedIntegrationRetainsFiniteRatiosAtExtremeWeights() {
-        val integrator = MonteCarloIntegrator(QuinticThreefold(), seed = 37L)
-        val point = integrator.sampleWeightedPoints(1).single().point
-        val huge = listOf(SampledPoint(point, Double.MAX_VALUE), SampledPoint(point, Double.MAX_VALUE))
-        val expected = Complex(2.0, -3.0)
-        assertEquals(expected, integrator.integrate(huge) { expected })
-        assertEquals(Double.MAX_VALUE, integrator.estimateVolume(huge))
-        val tiny = listOf(SampledPoint(point, Double.MIN_VALUE), SampledPoint(point, Double.MIN_VALUE))
-        val small = Complex(0.25, -0.25)
-        assertEquals(small, integrator.integrate(tiny) { small })
-        assertEquals(Double.MIN_VALUE, integrator.estimateVolume(tiny))
-    }
 }

@@ -188,7 +188,16 @@ data class Complex(
         // Even when the components are finite, the modulus can overflow,
         // or rounding a subnormal modulus can destroy the logarithm's accuracy.
         val scale = max(kotlin.math.abs(re), kotlin.math.abs(im))
-        val logRadius = if (scale.isFinite() && (r.isInfinite() || r < java.lang.Double.MIN_NORMAL)) {
+        val logRadius = if (scale.isFinite() && kotlin.math.abs(r - 1.0) <= 1e-8) {
+            // Rounded hypot can equal 1 despite a nonzero exact radial
+            // deviation. Form |z|^2 - 1 from represented operands first.
+            val a = BigDecimal(re)
+            val b = BigDecimal(im)
+            val delta = a.multiply(a).add(b.multiply(b)).subtract(BigDecimal.ONE)
+            if (delta.abs() < BigDecimal(java.lang.Double.MIN_NORMAL))
+                delta.divide(BigDecimal(2)).toDouble()
+            else 0.5 * kotlin.math.ln1p(delta.toDouble())
+        } else if (scale.isFinite() && (r.isInfinite() || r < java.lang.Double.MIN_NORMAL)) {
             val ratio = min(kotlin.math.abs(re), kotlin.math.abs(im)) / scale
             kotlin.math.ln(scale) + 0.5 * kotlin.math.ln1p(ratio * ratio)
         } else kotlin.math.ln(r)

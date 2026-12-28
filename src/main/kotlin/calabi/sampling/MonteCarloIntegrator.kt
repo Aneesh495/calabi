@@ -10,6 +10,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlin.random.Random
+import java.math.BigDecimal
+import java.math.MathContext
 
 /**
  * MonteCarloIntegrator performs numerical integration over a Calabi-Yau manifold
@@ -75,14 +77,40 @@ class MonteCarloIntegrator(
         f: (HomogeneousPoint) -> Complex
     ): Complex {
         require(points.isNotEmpty()) { "Point set cannot be empty for integration" }
+        require(points.all { it.weight.isFinite() && it.weight >= 0.0 } &&
+            points.any { it.weight > 0.0 }) { "Integration weights must be finite, nonnegative and have positive mass" }
         var sumF = Complex.ZERO
         var totalWeight = 0.0
+        var lostSmallProduct = false
+        val evaluated = ArrayList<Complex>(points.size)
         for (sp in points) {
             val fVal = f(sp.point)
-            sumF += fVal * sp.weight
+            evaluated.add(fVal)
+            val product = fVal * sp.weight
+            if (sp.weight > 0.0 &&
+                ((fVal.re != 0.0 && kotlin.math.abs(product.re) < java.lang.Double.MIN_NORMAL) ||
+                 (fVal.im != 0.0 && kotlin.math.abs(product.im) < java.lang.Double.MIN_NORMAL))) {
+                lostSmallProduct = true
+            }
+            sumF += product
             totalWeight += sp.weight
         }
-        return sumF / totalWeight
+        val ordinary = sumF / totalWeight
+        if (!lostSmallProduct && totalWeight.isFinite() && ordinary.re.isFinite() && ordinary.im.isFinite()) return ordinary
+        if (evaluated.any { !it.re.isFinite() || !it.im.isFinite() }) return ordinary
+        // Rare overflow or subnormal products: accumulate the represented
+        // operands exactly before dividing. Do not call the integrand twice.
+        var exactWeight = BigDecimal.ZERO
+        var exactRe = BigDecimal.ZERO
+        var exactIm = BigDecimal.ZERO
+        for ((i, sp) in points.withIndex()) {
+            val weight = BigDecimal(sp.weight)
+            exactWeight = exactWeight.add(weight)
+            exactRe = exactRe.add(BigDecimal(evaluated[i].re).multiply(weight))
+            exactIm = exactIm.add(BigDecimal(evaluated[i].im).multiply(weight))
+        }
+        return Complex(exactRe.divide(exactWeight, MathContext.DECIMAL128).toDouble(),
+            exactIm.divide(exactWeight, MathContext.DECIMAL128).toDouble())
     }
 
     /**
@@ -91,6 +119,10 @@ class MonteCarloIntegrator(
      */
     fun estimateVolume(points: List<SampledPoint>): Double {
         if (points.isEmpty()) return 0.0
-        return points.sumOf { it.weight } / points.size
+        require(points.all { it.weight.isFinite() && it.weight >= 0.0 }) { "Volume weights must be finite and nonnegative" }
+        val sum = points.sumOf { it.weight }
+        if (sum.isFinite()) return sum / points.size
+        val exact = points.fold(BigDecimal.ZERO) { acc, point -> acc.add(BigDecimal(point.weight)) }
+        return exact.divide(BigDecimal(points.size), MathContext.DECIMAL128).toDouble()
     }
 }

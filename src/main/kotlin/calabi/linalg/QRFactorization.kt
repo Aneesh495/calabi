@@ -1,7 +1,7 @@
 package calabi.linalg
 
 import calabi.algebra.Complex
-import kotlin.math.sqrt
+import kotlin.math.hypot
 
 /**
  * QRFactorization computes A = Q * R for an m x n complex matrix (m >= n)
@@ -25,18 +25,24 @@ class QRFactorization(
 
             val q = a.copy()
             val r = ComplexMatrix.zeros(n, n)
+            fun columnNorm(matrix: ComplexMatrix, col: Int): Double {
+                var value = 0.0
+                for (i in 0 until m) {
+                    value = hypot(value, matrix.getRe(i, col))
+                    value = hypot(value, matrix.getIm(i, col))
+                }
+                return value
+            }
+            val originalNorms = DoubleArray(n) { columnNorm(a, it) }
 
             for (k in 0 until n) {
-                // Compute 2-norm of column k
-                var normSq = 0.0
-                for (i in 0 until m) {
-                    val re = q.getRe(i, k)
-                    val im = q.getIm(i, k)
-                    normSq += (re * re + im * im)
+                // A scaled norm avoids both overflow and underflow. Judge
+                // numerical rank relative to this column's original norm.
+                val rkk = columnNorm(q, k)
+                require(rkk.isFinite() && originalNorms[k].isFinite() &&
+                    rkk > 0.0 && rkk / originalNorms[k] > 1e-15) {
+                    "Matrix does not have finite full column rank at column $k"
                 }
-
-                val rkk = sqrt(normSq)
-                require(rkk > 1e-15) { "Matrix does not have full column rank at column $k" }
                 r.set(k, k, rkk, 0.0)
 
                 // Normalize column k

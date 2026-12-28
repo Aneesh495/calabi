@@ -457,4 +457,17 @@ class ComplexTest {
             if (a.isFinite() && b.isFinite()) check(a,b)
         }
     }
+
+    @Test
+    fun complexLogRetainsSmallRadialDeviationFromUnitCircle() {
+        for (y in listOf(1e-10, 1e-100, 1e-150)) {
+            val expected = 0.5 * Math.log1p(y * y)
+            for (z in listOf(Complex(1.0,y),Complex(-1.0,y),Complex(y,1.0),Complex(y,-1.0))) {
+                val actual = z.ln()
+                assertTrue(actual.re > 0.0, "lost nonzero radial log for $z")
+                assertTrue(kotlin.math.abs(actual.re / expected - 1.0) < 1e-14)
+                assertEquals(z.arg(),actual.im,0.0)
+            }
+        }
+    }
 }

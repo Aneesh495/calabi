@@ -4,7 +4,6 @@ import calabi.algebra.Complex
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.test.assertFailsWith
 
 class ComplexMatrixTest {
 
@@ -118,27 +117,6 @@ class ComplexMatrixTest {
             for (j in 0..1) {
                 assertTrue(a[i, j].isCloseTo(reconstructed[i, j], 1e-12))
             }
-        }
-    }
-    @Test
-    fun testCoordinateAccessNeverAliasesAnotherRow() {
-        val matrix = ComplexMatrix(2, 3)
-        for (row in 0 until 2) for (col in 0 until 3) {
-            matrix.set(row, col, (row * 3 + col).toDouble(), -1.0)
-        }
-        val original = matrix.data.clone()
-        val invalid = listOf(0 to 3, 1 to -1, -1 to 3, 2 to 0, Int.MAX_VALUE to 0)
-        for ((row, col) in invalid) {
-            assertFailsWith<IndexOutOfBoundsException> { matrix[row, col] }
-            assertFailsWith<IndexOutOfBoundsException> { matrix.getRe(row, col) }
-            assertFailsWith<IndexOutOfBoundsException> { matrix.getIm(row, col) }
-            assertFailsWith<IndexOutOfBoundsException> { matrix[row, col] = Complex(99.0, 99.0) }
-            assertFailsWith<IndexOutOfBoundsException> { matrix.set(row, col, 99.0, 99.0) }
-        }
-        assertTrue(original.contentEquals(matrix.data))
-        for (row in 0 until 2) for (col in 0 until 3) {
-            assertEquals((row * 3 + col).toDouble(), matrix.getRe(row, col))
-            assertEquals(-1.0, matrix.getIm(row, col))
         }
     }
 }

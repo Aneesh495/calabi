@@ -49,6 +49,24 @@ class MetricTensorTest {
     }
 
     @Test
+    fun determinantPreservesRepresentableProductAcrossExtremePivots() {
+        val quintic = QuinticThreefold()
+        val metric = MetricTensor(SectionBundle.identity(MonomialBasis(ambientDimension = 4, degree = 1)), quintic.polynomial)
+        for ((diagonal, expected) in listOf(
+            doubleArrayOf(1e200, 1e200, 1e-200) to 1e200,
+            doubleArrayOf(1e-200, 1e-200, 1e200) to 1e-200,
+            doubleArrayOf(1e200, 1e200, 1e-200, 1e-200) to 1.0,
+            doubleArrayOf(1e-200, 1e-200, 1e200, 1e200) to 1.0
+        )) {
+            val matrix = ComplexMatrix.zeros(diagonal.size, diagonal.size)
+            for (i in diagonal.indices) matrix.set(i, i, diagonal[i], 0.0)
+            val actual = metric.determinant(matrix)
+            assertTrue(actual.isFinite() && kotlin.math.abs(actual / expected - 1.0) < 1e-12,
+                "Representable determinant $expected, got $actual")
+        }
+    }
+
+    @Test
     fun testChristoffelSymbolsTorsionFree() {
         val quintic = QuinticThreefold()
         val basis = MonomialBasis(ambientDimension = 4, degree = 1)

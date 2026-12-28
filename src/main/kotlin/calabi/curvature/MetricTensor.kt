@@ -171,11 +171,25 @@ class MetricTensor(
      */
     fun determinant(gMat: ComplexMatrix): Double {
         val chol = Cholesky.factorize(gMat)
-        var det = 1.0
+        // Keep a normalized binary significand and accumulate exponents
+        // separately. A determinant can be finite even if a partial product
+        // would overflow or underflow. Cholesky pivots are square roots of
+        // positive finite doubles, hence their exponents are normal.
+        var mantissa = 1.0
+        var exponent = 0L
         for (i in 0 until gMat.rows) {
             val d = chol.lMatrix.getRe(i, i)
-            det *= (d * d)
+            val pivotExponent = Math.getExponent(d)
+            val pivot = Math.scalb(d, -pivotExponent)
+            mantissa *= pivot * pivot
+            val renormalize = Math.getExponent(mantissa)
+            mantissa = Math.scalb(mantissa, -renormalize)
+            exponent += 2L * pivotExponent + renormalize
         }
-        return det
+        return when {
+            exponent > 1023L -> Double.POSITIVE_INFINITY
+            exponent < -1075L -> 0.0
+            else -> Math.scalb(mantissa, exponent.toInt())
+        }
     }
 }

@@ -25,25 +25,32 @@ class ComplexMatrix(
     @Suppress("NOTHING_TO_INLINE")
     private inline fun offset(r: Int, c: Int): Int = (r * cols + c) shl 1
 
+    private fun checkedOffset(r: Int, c: Int): Int {
+        if (r !in 0 until rows || c !in 0 until cols) {
+            throw IndexOutOfBoundsException("Matrix coordinate ($r, $c) outside $rows x $cols")
+        }
+        return offset(r, c)
+    }
+
     operator fun get(r: Int, c: Int): Complex {
-        val off = offset(r, c)
+        val off = checkedOffset(r, c)
         return Complex(data[off], data[off + 1])
     }
 
     operator fun set(r: Int, c: Int, v: Complex) {
-        val off = offset(r, c)
+        val off = checkedOffset(r, c)
         data[off] = v.re
         data[off + 1] = v.im
     }
 
     fun set(r: Int, c: Int, re: Double, im: Double) {
-        val off = offset(r, c)
+        val off = checkedOffset(r, c)
         data[off] = re
         data[off + 1] = im
     }
 
-    fun getRe(r: Int, c: Int): Double = data[offset(r, c)]
-    fun getIm(r: Int, c: Int): Double = data[offset(r, c) + 1]
+    fun getRe(r: Int, c: Int): Double = data[checkedOffset(r, c)]
+    fun getIm(r: Int, c: Int): Double = data[checkedOffset(r, c) + 1]
 
     operator fun plus(other: ComplexMatrix): ComplexMatrix {
         require(rows == other.rows && cols == other.cols) { "Dimension mismatch in addition" }

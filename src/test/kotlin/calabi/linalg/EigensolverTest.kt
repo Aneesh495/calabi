@@ -49,4 +49,17 @@ class EigensolverTest {
         val trace = evs.sum()
         assertEquals(16.0, trace, 1e-4)
     }
+
+    @Test
+    fun tinyHermitianSpectrumRetainsBothEigenvalues() {
+        for (scale in doubleArrayOf(1e-20, 1e-100, 1e-200)) {
+            val matrix = ComplexMatrix(2, 2)
+            matrix.set(0, 1, scale, 0.0)
+            matrix.set(1, 0, scale, 0.0)
+            val values = LanczosEigensolver(matrix).computeEigenvalues(2)
+            assertEquals(2, values.size, "scale=$scale")
+            assertEquals(-1.0, values[0] / scale, 1e-10)
+            assertEquals(1.0, values[1] / scale, 1e-10)
+        }
+    }
 }

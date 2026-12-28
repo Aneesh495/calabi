@@ -152,7 +152,8 @@ class ComplexMatrix(
      * Checks if this matrix is Hermitian: A == A^dagger within tolerance.
      */
     fun isHermitian(tolerance: Double = 1e-12): Boolean {
-        if (rows != cols) return false
+        if (rows != cols || !tolerance.isFinite() || tolerance < 0.0) return false
+        if (data.any { !it.isFinite() }) return false
         for (i in 0 until rows) {
             if (kotlin.math.abs(getIm(i, i)) > tolerance) return false
             for (j in (i + 1) until cols) {

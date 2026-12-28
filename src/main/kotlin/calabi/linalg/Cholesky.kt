@@ -118,6 +118,14 @@ class Cholesky(
         fun factorize(a: ComplexMatrix): Cholesky {
             require(a.rows == a.cols) { "Cholesky factorization requires a square matrix: ${a.rows} x ${a.cols}" }
             val n = a.rows
+            var scale = 0.0
+            for (i in 0 until n) for (j in 0 until n) {
+                val re = a.getRe(i, j)
+                val im = a.getIm(i, j)
+                require(re.isFinite() && im.isFinite()) { "Nonfinite matrix entry at ($i,$j)" }
+                scale = maxOf(scale, kotlin.math.abs(re), kotlin.math.abs(im))
+            }
+            require(a.isHermitian(1e-12 * scale)) { "Cholesky requires a Hermitian matrix" }
             val l = ComplexMatrix(n, n)
 
             for (j in 0 until n) {
@@ -128,7 +136,7 @@ class Cholesky(
                     d -= (lRe * lRe + lIm * lIm)
                 }
 
-                require(d > 1e-15) {
+                require(d.isFinite() && d > 0.0) {
                     "Matrix is not Hermitian positive-definite: pivot at index $j is non-positive ($d)"
                 }
 

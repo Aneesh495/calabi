@@ -422,4 +422,39 @@ class ComplexTest {
         dependent.set(0,1,Complex.ONE)
         assertThrows<IllegalArgumentException> { calabi.linalg.QRFactorization.factorize(dependent) }
     }
+    @Test
+    fun hermitianProjectionMatchesExactMidpointAtFloatingPointBoundaries() {
+        val boundary = listOf(Double.MAX_VALUE, Math.nextDown(Double.MAX_VALUE),
+            Double.MAX_VALUE / 2.0, Math.nextUp(Double.MAX_VALUE / 2.0),
+            1.0, Math.nextUp(1.0), java.lang.Double.MIN_NORMAL,
+            Math.nextDown(java.lang.Double.MIN_NORMAL), Double.MIN_VALUE * 3,
+            Double.MIN_VALUE * 2, Double.MIN_VALUE, 0.0)
+        val values = boundary + boundary.map { -it }
+        val exact = { a: Double, b: Double -> java.math.BigDecimal(a)
+            .add(java.math.BigDecimal(b)).divide(java.math.BigDecimal(2)).toDouble() }
+        fun check(a: Double, b: Double) {
+            val input = calabi.linalg.ComplexMatrix(2, 2)
+            input.set(0, 0, 1.0, 3.0)
+            input.set(1, 1, 2.0, -5.0)
+            input.set(0, 1, a, a)
+            input.set(1, 0, b, -b)
+            val result = input.hermitianPart()
+            val expected = exact(a,b)
+            assertTrue(result.getRe(0,1) == expected,
+                "real midpoint for $a and $b: ${result.getRe(0,1)} != $expected")
+            assertTrue(result.getIm(0,1) == expected,
+                "imaginary midpoint for $a and $b")
+            assertTrue(result.getRe(1,0) == expected && result.getIm(1,0) == -expected)
+            assertTrue(result.isHermitian(0.0))
+            assertEquals(0.0, result.getIm(0,0))
+            assertEquals(0.0, result.getIm(1,1))
+        }
+        for (a in values) for (b in values) check(a,b)
+        val random = java.util.Random(6035L)
+        repeat(4096) {
+            val a = Double.fromBits(random.nextLong())
+            val b = Double.fromBits(random.nextLong())
+            if (a.isFinite() && b.isFinite()) check(a,b)
+        }
+    }
 }

@@ -24,6 +24,15 @@ class LanczosEigensolver(
      */
     fun tridiagonalize(maxSteps: Int, random: Random = Random(42)): Pair<DoubleArray, DoubleArray> {
         val m = maxSteps.coerceAtMost(n)
+        // Run the recurrence in dimensionless matrix coordinates so the
+        // breakdown threshold is relative and tiny finite matrices do not
+        // underflow in the residual norm. Restore the represented scale on
+        // the returned tridiagonal entries.
+        var matrixScale = 0.0
+        for (r in 0 until n) for (column in 0 until n) {
+            matrixScale = maxOf(matrixScale, abs(matrix.getRe(r, column)), abs(matrix.getIm(r, column)))
+        }
+        if (matrixScale == 0.0) matrixScale = 1.0
         val alpha = DoubleArray(m)
         val beta = DoubleArray(m - 1)
 
@@ -50,8 +59,8 @@ class LanczosEigensolver(
                 var sumRe = 0.0
                 var sumIm = 0.0
                 for (c in 0 until n) {
-                    val aRe = matrix.getRe(r, c)
-                    val aIm = matrix.getIm(r, c)
+                    val aRe = matrix.getRe(r, c) / matrixScale
+                    val aIm = matrix.getIm(r, c) / matrixScale
                     val vRe = vCurrent[c * 2]
                     val vIm = vCurrent[c * 2 + 1]
 
@@ -88,7 +97,8 @@ class LanczosEigensolver(
                 beta[j] = bet
 
                 if (bet < 1e-13) {
-                    return Pair(alpha.copyOf(j + 1), beta.copyOf(j))
+                    return Pair(alpha.copyOf(j + 1).map { it * matrixScale }.toDoubleArray(),
+                        beta.copyOf(j).map { it * matrixScale }.toDoubleArray())
                 }
 
                 for (i in 0 until (n * 2)) {
@@ -98,7 +108,8 @@ class LanczosEigensolver(
             }
         }
 
-        return Pair(alpha, beta)
+        return Pair(alpha.map { it * matrixScale }.toDoubleArray(),
+            beta.map { it * matrixScale }.toDoubleArray())
     }
 
     /**

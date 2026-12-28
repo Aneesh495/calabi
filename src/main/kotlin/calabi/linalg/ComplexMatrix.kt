@@ -170,6 +170,15 @@ class ComplexMatrix(
     fun copy(): ComplexMatrix =
         ComplexMatrix(rows, cols, data.clone())
 
+    // Sum before halving when representable, so subnormal contributions
+    // are rounded only once. For a finite overflowing sum both operands
+    // can be halved safely; preserve IEEE behavior of nonfinite inputs.
+    private fun midpoint(a: Double, b: Double): Double {
+        val sum = a + b
+        return if (sum.isFinite() || !a.isFinite() || !b.isFinite()) sum * 0.5
+        else a * 0.5 + b * 0.5
+    }
+
     /**
      * Symmetrizes the matrix to be strictly Hermitian: (A + A^dagger) / 2.
      * Sets diagonal imaginary components to zero.
@@ -184,8 +193,8 @@ class ComplexMatrix(
             for (j in (i + 1) until cols) {
                 val offIJ = offset(i, j)
                 val offJI = offset(j, i)
-                val avgRe = (data[offIJ] + data[offJI]) * 0.5
-                val avgIm = (data[offIJ + 1] - data[offJI + 1]) * 0.5
+                val avgRe = midpoint(data[offIJ], data[offJI])
+                val avgIm = midpoint(data[offIJ + 1], -data[offJI + 1])
                 val resIJ = res.offset(i, j)
                 val resJI = res.offset(j, i)
                 res.data[resIJ] = avgRe

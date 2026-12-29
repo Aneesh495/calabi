@@ -190,6 +190,41 @@ class LanczosEigensolver(
      * using the implicit symmetric QR algorithm with Wilkinson shifts.
      */
     fun tridiagonalEigenvalues(alpha: DoubleArray, beta: DoubleArray): DoubleArray {
+        val spectrum = DoubleArray(alpha.size)
+        var start = 0
+        while (start < alpha.size) {
+            // Exact uncoupled blocks have independent spectra. In particular,
+            // a small isolated eigenvalue must not disappear when a separate
+            // block has near-maximum magnitude.
+            var end = start + 1
+            while (end < alpha.size && beta[end - 1] != 0.0) end++
+            if (end == start + 1) {
+                spectrum[start] = alpha[start]
+            } else {
+                val diagonal = alpha.copyOfRange(start, end)
+                val off = beta.copyOfRange(start, end - 1)
+                var magnitude = 0.0
+                for (v in diagonal) magnitude = maxOf(magnitude, abs(v))
+                for (v in off) magnitude = maxOf(magnitude, abs(v))
+                // Work in dimensionless coordinates before QR's sums,
+                // differences and shift denominators can overflow/underflow.
+                // Ordinary scales retain the original arithmetic.
+                val scale = if (magnitude.isFinite() && magnitude > 0.0 &&
+                    (magnitude > 1e150 || magnitude < 1e-150)) magnitude else 1.0
+                if (scale != 1.0) {
+                    for (i in diagonal.indices) diagonal[i] /= scale
+                    for (i in off.indices) off[i] /= scale
+                }
+                val values = solveTridiagonalBlock(diagonal, off)
+                for (i in values.indices) spectrum[start + i] = values[i] * scale
+            }
+            start = end
+        }
+        spectrum.sort()
+        return spectrum
+    }
+
+    private fun solveTridiagonalBlock(alpha: DoubleArray, beta: DoubleArray): DoubleArray {
         val k = alpha.size
         val d = alpha.clone()
         val e = DoubleArray(k)

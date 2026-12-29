@@ -62,4 +62,57 @@ class EigensolverTest {
             assertEquals(1.0, values[1] / scale, 1e-10)
         }
     }
+
+    @Test
+    fun sparseLanczosProductPreservesLiteralRowOrderAndExceptionalFallback() {
+        val rng = kotlin.random.Random(20261229)
+        for (n in 4..35) {
+            val matrix = ComplexMatrix(n, n)
+            for (i in 0 until n) {
+                matrix.set(i, i, rng.nextDouble(-8.0, 8.0), 0.0)
+                if (i + 1 < n && i % 3 == 0) {
+                    val re = rng.nextDouble(-4.0, 4.0)
+                    val im = rng.nextDouble(-4.0, 4.0)
+                    matrix.set(i, i + 1, re, im)
+                    matrix.set(i + 1, i, re, -im)
+                }
+            }
+            val product = prepareLanczosProduct(matrix, 4)
+            val literal = LanczosProduct(matrix, product.scale, null)
+            val vector = DoubleArray(2 * n) { rng.nextDouble(-1.0, 1.0) }
+            val expected = DoubleArray(2 * n)
+            val actual = DoubleArray(2 * n)
+            literal.multiply(vector, expected)
+            product.multiply(vector, actual)
+            assertTrue(expected.contentEquals(actual), "ordered row sum n=$n")
+            vector[0] = Double.POSITIVE_INFINITY
+            literal.multiply(vector, expected)
+            product.multiply(vector, actual)
+            assertTrue(expected.contentEquals(actual), "exceptional fallback n=$n")
+        }
+
+        val n = 512
+        val diagonal = ComplexMatrix(n, n)
+        for (i in 0 until n) diagonal.set(i, i, i + 1.0, 0.0)
+        val sparse = prepareLanczosProduct(diagonal, 16)
+        assertEquals(n, sparse.termsPerProduct)
+        assertEquals(n * n, prepareLanczosProduct(diagonal, 1).termsPerProduct)
+        val dense = ComplexMatrix(9, 9)
+        for (i in 0 until 9) for (j in 0 until 9) dense.set(i, j, 1.0, 0.0)
+        assertEquals(81, prepareLanczosProduct(dense, 8).termsPerProduct)
+        val vector = DoubleArray(2 * n) { if (it % 2 == 0) 1.0 else 0.0 }
+        val output = DoubleArray(2 * n)
+        sparse.multiply(vector, output)
+        for (i in 0 until n) assertEquals((i + 1.0) / n, output[2 * i], 0.0)
+        println("Native Lanczos structural work: ${n*n} literal terms -> ${sparse.termsPerProduct} supported per multiply")
+    }
+
+    @Test
+    fun sparseLanczosRecurrenceRetainsDiagonalSpectrum() {
+        val matrix = ComplexMatrix(8, 8)
+        for (i in 0 until 8) matrix.set(i, i, (i + 1.0) * 2.0, 0.0)
+        val results = LanczosEigensolver(matrix).computeEigenvalues(8)
+        assertEquals(8, results.size)
+        for (i in results.indices) assertEquals((i + 1.0) * 2.0, results[i], 1e-8)
+    }
 }

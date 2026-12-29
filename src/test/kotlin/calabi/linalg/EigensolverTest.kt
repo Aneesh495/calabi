@@ -115,4 +115,20 @@ class EigensolverTest {
         assertEquals(8, results.size)
         for (i in results.indices) assertEquals((i + 1.0) * 2.0, results[i], 1e-8)
     }
+
+    @Test
+    fun implicitQrResolvesRepresentableNearLimitEigenvalues() {
+        val solver = LanczosEigensolver(ComplexMatrix(2, 2))
+        val values = solver.tridiagonalEigenvalues(
+            doubleArrayOf(1e308, 1e308), doubleArrayOf(5e307)
+        )
+        assertEquals(0.5, values[0] / 1e308, 1e-12)
+        assertEquals(1.5, values[1] / 1e308, 1e-12)
+        val disconnected = solver.tridiagonalEigenvalues(
+            doubleArrayOf(1e308, 1e308, 1e-200), doubleArrayOf(5e307, 0.0)
+        )
+        assertEquals(1e-200, disconnected[0], 0.0)
+        assertEquals(0.5, disconnected[1] / 1e308, 1e-12)
+        assertEquals(1.5, disconnected[2] / 1e308, 1e-12)
+    }
 }

@@ -42,6 +42,18 @@ object DurandKernerRoots {
             val disc = (b * b - c * 4.0).sqrt()
             val r1 = (-b + disc) / 2.0
             val r2 = (-b - disc) / 2.0
+            // The larger numerator avoids destructive cancellation. Recover
+            // the smaller companion from Vieta's exact product r1 * r2 = c.
+            // Keep the original +/- ordering and the degenerate double zero.
+            if (r1.re.isFinite() && r1.im.isFinite() &&
+                r2.re.isFinite() && r2.im.isFinite()) {
+                if (r1.abs() >= r2.abs() && r1.abs() > 0.0) {
+                    return listOf(r1, c / r1)
+                }
+                if (r2.abs() > 0.0) {
+                    return listOf(c / r2, r2)
+                }
+            }
             return listOf(r1, r2)
         }
 

@@ -25,7 +25,7 @@ object DurandKernerRoots {
         val d = coefficients.size - 1
         require(d >= 1) { "Polynomial degree must be at least 1" }
         val lead = coefficients.last()
-        require(!lead.isZero(1e-15)) { "Leading coefficient cannot be zero" }
+        require(lead.re != 0.0 || lead.im != 0.0) { "Leading coefficient cannot be zero" }
 
         // Normalize polynomial so leading coefficient is 1: P(t) = t^d + sum_{k=0}^{d-1} c_k t^k
         val monic = coefficients.map { it / lead }
@@ -39,9 +39,18 @@ object DurandKernerRoots {
             // Quadratic formula: t = (-c_1 +/- sqrt(c_1^2 - 4 c_0)) / 2
             val b = monic[1]
             val c = monic[0]
-            val disc = (b * b - c * 4.0).sqrt()
-            val r1 = (-b + disc) / 2.0
-            val r2 = (-b - disc) / 2.0
+            // Normalize the variable only at extreme magnitudes. The
+            // discriminant of the original monic polynomial may overflow or
+            // underflow even when both roots are representable.
+            val scale = maxOf(kotlin.math.abs(b.re), kotlin.math.abs(b.im),
+                kotlin.math.sqrt(kotlin.math.abs(c.re)), kotlin.math.sqrt(kotlin.math.abs(c.im)))
+            val extreme = scale > 0.0 && scale.isFinite() && (scale > 1e150 || scale < 1e-150)
+            val bScaled = if (extreme) b / scale else b
+            val cScaled = if (extreme) (c / scale) / scale else c
+            val disc = (bScaled * bScaled - cScaled * 4.0).sqrt()
+            val rootScale = if (extreme) scale else 1.0
+            val r1 = ((-bScaled + disc) / 2.0) * rootScale
+            val r2 = ((-bScaled - disc) / 2.0) * rootScale
             // The larger numerator avoids destructive cancellation. Recover
             // the smaller companion from Vieta's exact product r1 * r2 = c.
             // Keep the original +/- ordering and the degenerate double zero.

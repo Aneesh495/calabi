@@ -143,4 +143,27 @@ class ComplexMatrixTest {
             }
         }
     }
+
+    @Test
+    fun qrReprojectionRetainsComplexPhaseAndRejectsDependentColumns() {
+        val a = ComplexMatrix(3, 2)
+        val scale = 1e100
+        for (i in 0 until 3) {
+            val re = scale
+            val im = scale * (i - 1.0)
+            a.set(i, 0, re, im)
+            a.set(i, 1, re * 2.0 - im * 0.5 + (if (i == 2) scale * 1e-10 else 0.0),
+                im * 2.0 + re * 0.5)
+        }
+        val qr = QRFactorization.factorize(a)
+        val gram = qr.q.conjugateTranspose() * qr.q
+        assertTrue(kotlin.math.hypot(gram.getRe(0, 1), gram.getIm(0, 1)) < 1e-12)
+        val reconstructed = qr.q * qr.r
+        for (i in 0 until 3) for (j in 0 until 2) {
+            assertEquals(a.getRe(i, j) / scale, reconstructed.getRe(i, j) / scale, 1e-12)
+            assertEquals(a.getIm(i, j) / scale, reconstructed.getIm(i, j) / scale, 1e-12)
+        }
+        for (i in 0 until 3) a.set(i, 1, a.getRe(i, 0), a.getIm(i, 0))
+        kotlin.test.assertFailsWith<IllegalArgumentException> { QRFactorization.factorize(a) }
+    }
 }

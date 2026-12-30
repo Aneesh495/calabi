@@ -1,6 +1,5 @@
 package calabi.linalg
 
-import calabi.algebra.Complex
 import kotlin.math.hypot
 
 /**
@@ -33,12 +32,53 @@ class QRFactorization(
                 }
                 return value
             }
+            fun subtractProjection(k: Int, j: Int, accumulate: Boolean) {
+                // Compute inner product <q_k, q_j> = sum_i bar(q_{i,k}) * q_{i,j}
+                var innerRe = 0.0
+                var innerIm = 0.0
+                for (i in 0 until m) {
+                    val qkRe = q.getRe(i, k)
+                    val qkIm = -q.getIm(i, k) // conjugate
+                    val qjRe = q.getRe(i, j)
+                    val qjIm = q.getIm(i, j)
+
+                    innerRe += (qkRe * qjRe - qkIm * qjIm)
+                    innerIm += (qkRe * qjIm + qkIm * qjRe)
+                }
+
+                if (accumulate) {
+                    r.set(k, j, r.getRe(k, j) + innerRe, r.getIm(k, j) + innerIm)
+                } else {
+                    r.set(k, j, innerRe, innerIm)
+                }
+
+                // q_j = q_j - r_{k,j} * q_k
+                for (i in 0 until m) {
+                    val qkRe = q.getRe(i, k)
+                    val qkIm = q.getIm(i, k)
+
+                    val subRe = innerRe * qkRe - innerIm * qkIm
+                    val subIm = innerRe * qkIm + innerIm * qkRe
+
+                    val curRe = q.getRe(i, j) - subRe
+                    val curIm = q.getIm(i, j) - subIm
+                    q.set(i, j, curRe, curIm)
+                }
+            }
             val originalNorms = DoubleArray(n) { columnNorm(a, it) }
 
             for (k in 0 until n) {
                 // A scaled norm avoids both overflow and underflow. Judge
                 // numerical rank relative to this column's original norm.
-                val rkk = columnNorm(q, k)
+                var rkk = columnNorm(q, k)
+                // Significant loss of norm signals possible cancellation
+                // in the first Gram-Schmidt pass. Reproject the residual
+                // before normalization, accumulating the corrections in R.
+                if (k > 0 && rkk.isFinite() && originalNorms[k].isFinite() &&
+                    originalNorms[k] > 0.0 && rkk / originalNorms[k] < 0.5) {
+                    for (previous in 0 until k) subtractProjection(previous, k, true)
+                    rkk = columnNorm(q, k)
+                }
                 require(rkk.isFinite() && originalNorms[k].isFinite() &&
                     rkk > 0.0 && rkk / originalNorms[k] > 1e-15) {
                     "Matrix does not have finite full column rank at column $k"
@@ -54,33 +94,7 @@ class QRFactorization(
 
                 // Orthogonalize remaining columns against normalized column k
                 for (j in (k + 1) until n) {
-                    // Compute inner product <q_k, q_j> = sum_i bar(q_{i,k}) * q_{i,j}
-                    var innerRe = 0.0
-                    var innerIm = 0.0
-                    for (i in 0 until m) {
-                        val qkRe = q.getRe(i, k)
-                        val qkIm = -q.getIm(i, k) // conjugate
-                        val qjRe = q.getRe(i, j)
-                        val qjIm = q.getIm(i, j)
-
-                        innerRe += (qkRe * qjRe - qkIm * qjIm)
-                        innerIm += (qkRe * qjIm + qkIm * qjRe)
-                    }
-
-                    r.set(k, j, innerRe, innerIm)
-
-                    // q_j = q_j - r_{k,j} * q_k
-                    for (i in 0 until m) {
-                        val qkRe = q.getRe(i, k)
-                        val qkIm = q.getIm(i, k)
-
-                        val subRe = innerRe * qkRe - innerIm * qkIm
-                        val subIm = innerRe * qkIm + innerIm * qkRe
-
-                        val curRe = q.getRe(i, j) - subRe
-                        val curIm = q.getIm(i, j) - subIm
-                        q.set(i, j, curRe, curIm)
-                    }
+                    subtractProjection(k, j, false)
                 }
             }
 

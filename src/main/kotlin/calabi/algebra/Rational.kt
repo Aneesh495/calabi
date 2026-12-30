@@ -48,7 +48,7 @@ data class Rational(
     operator fun minus(other: Int): Rational = this - of(other.toLong())
 
     operator fun unaryMinus(): Rational =
-        Rational(num.negate(), den)
+        of(num.negate(), den)
 
     operator fun times(other: Rational): Rational {
         val g1 = num.gcd(other.den)
@@ -71,24 +71,21 @@ data class Rational(
 
     fun inv(): Rational {
         require(num != BigInteger.ZERO) { "Inverse of zero rational" }
-        return if (num.signum() < 0) {
-            Rational(den.negate(), num.negate())
-        } else {
-            Rational(den, num)
-        }
+        return of(den, num)
     }
 
     fun abs(): Rational = if (num.signum() < 0) -this else this
 
     fun pow(exp: Int): Rational {
         if (exp == 0) return ONE
-        // Negating Int.MIN_VALUE wraps to itself. Handle constant bases
-        // exactly and reject only the unsupported nonconstant exponent.
-        if (this == ONE) return ONE
-        if (this == -ONE) return if (exp % 2 == 0) ONE else -ONE
+        // Direct construction can retain a non-reduced representation.
+        // Reduce before recognizing constant bases or exponentiating.
+        val base = of(num, den)
+        if (base == ONE) return ONE
+        if (base == -ONE) return if (exp % 2 == 0) ONE else -ONE
         require(exp != Int.MIN_VALUE) { "Power exponent magnitude exceeds Int range" }
-        if (exp < 0) return inv().pow(-exp)
-        return Rational(num.pow(exp), den.pow(exp))
+        if (exp < 0) return base.inv().pow(-exp)
+        return Rational(base.num.pow(exp), base.den.pow(exp))
     }
 
     /**

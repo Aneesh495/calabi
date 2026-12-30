@@ -119,4 +119,28 @@ class ComplexMatrixTest {
             }
         }
     }
+
+    @Test
+    fun qrRetainsOrthogonalityForNearlyDependentColumns() {
+        for (scale in doubleArrayOf(1.0, 1e-150, 1e150)) {
+            for (epsilon in doubleArrayOf(1e-8, 1e-10, 1e-12)) {
+                val a = ComplexMatrix(3, 2)
+                for (i in 0 until 3) {
+                    a.set(i, 0, scale, 0.0)
+                    a.set(i, 1, scale * (if (i == 2) 1.0 + epsilon else 1.0), 0.0)
+                }
+                val qr = QRFactorization.factorize(a)
+                val gram = qr.q.conjugateTranspose() * qr.q
+                val reconstructed = qr.q * qr.r
+                assertTrue(kotlin.math.abs(gram.getRe(0, 1)) < 1e-12,
+                    "lost orthogonality at scale=$scale epsilon=$epsilon: ${gram[0, 1]}")
+                assertEquals(1.0, gram.getRe(0, 0), 1e-12)
+                assertEquals(1.0, gram.getRe(1, 1), 1e-12)
+                for (i in 0 until 3) for (j in 0 until 2) {
+                    assertEquals(a.getRe(i, j) / scale, reconstructed.getRe(i, j) / scale, 1e-12)
+                    assertEquals(0.0, reconstructed.getIm(i, j), 0.0)
+                }
+            }
+        }
+    }
 }

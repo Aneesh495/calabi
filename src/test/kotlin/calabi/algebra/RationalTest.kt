@@ -161,4 +161,21 @@ class RationalTest {
         assertEquals(Float.POSITIVE_INFINITY, Rational.of(overflowMid, one).toFloat())
         assertEquals(Float.MAX_VALUE, Rational.of(overflowMid.subtract(one), one).toFloat())
     }
+
+    @Test
+    fun exactUnaryArithmeticCanonicalizesDirectRawConstruction() {
+        val raw = Rational(BigInteger.valueOf(6), BigInteger.valueOf(8))
+        assertEquals(Rational.of(-3, 4), -raw)
+        assertEquals(Rational.of(4, 3), raw.inv())
+        assertEquals(Rational.of(9, 16), raw.pow(2))
+        assertEquals(Rational.of(16, 9), raw.pow(-2))
+        val zero = Rational(BigInteger.ZERO, BigInteger.valueOf(9))
+        assertEquals(Rational.ZERO, -zero)
+        assertEquals(Rational.ZERO, zero.pow(3))
+        val one = Rational(BigInteger.TWO, BigInteger.TWO)
+        val negativeOne = Rational(BigInteger.TWO.negate(), BigInteger.TWO)
+        assertEquals(Rational.ONE, one.pow(Int.MIN_VALUE))
+        assertEquals(Rational.ONE, negativeOne.pow(Int.MIN_VALUE))
+        assertEquals(-Rational.ONE, negativeOne.pow(Int.MIN_VALUE + 1))
+    }
 }

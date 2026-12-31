@@ -13,6 +13,21 @@ import kotlin.random.Random
 import java.math.BigDecimal
 import java.math.MathContext
 
+private class CompensatedSum {
+    var sum = 0.0
+        private set
+    private var residual = 0.0
+
+    fun add(value: Double) {
+        val next = sum + value
+        residual += if (kotlin.math.abs(sum) >= kotlin.math.abs(value))
+            (sum - next) + value else (value - next) + sum
+        sum = next
+    }
+
+    fun value(): Double = sum + residual
+}
+
 /**
  * MonteCarloIntegrator performs numerical integration over a Calabi-Yau manifold
  * with respect to the unique Calabi-Yau volume form dmu_{CY} = Omega ^ bar{Omega}.
@@ -79,8 +94,9 @@ class MonteCarloIntegrator(
         require(points.isNotEmpty()) { "Point set cannot be empty for integration" }
         require(points.all { it.weight.isFinite() && it.weight >= 0.0 } &&
             points.any { it.weight > 0.0 }) { "Integration weights must be finite, nonnegative and have positive mass" }
-        var sumF = Complex.ZERO
-        var totalWeight = 0.0
+        val realSum = CompensatedSum()
+        val imaginarySum = CompensatedSum()
+        val weights = CompensatedSum()
         var lostSmallProduct = false
         val evaluated = ArrayList<Complex>(points.size)
         for (sp in points) {
@@ -92,12 +108,17 @@ class MonteCarloIntegrator(
                  (fVal.im != 0.0 && kotlin.math.abs(product.im) < java.lang.Double.MIN_NORMAL))) {
                 lostSmallProduct = true
             }
-            sumF += product
-            totalWeight += sp.weight
+            realSum.add(product.re)
+            imaginarySum.add(product.im)
+            weights.add(sp.weight)
         }
-        val ordinary = sumF / totalWeight
-        if (!lostSmallProduct && totalWeight.isFinite() && ordinary.re.isFinite() && ordinary.im.isFinite()) return ordinary
+        val ordinary = Complex(realSum.sum, imaginarySum.sum) / weights.sum
         if (evaluated.any { !it.re.isFinite() || !it.im.isFinite() }) return ordinary
+        val totalWeight = weights.value()
+        if (!lostSmallProduct && totalWeight.isFinite() && totalWeight > 0.0) {
+            val compensated = Complex(realSum.value(), imaginarySum.value()) / totalWeight
+            if (compensated.re.isFinite() && compensated.im.isFinite()) return compensated
+        }
         // Rare overflow or subnormal products: accumulate the represented
         // operands exactly before dividing. Do not call the integrand twice.
         var exactWeight = BigDecimal.ZERO

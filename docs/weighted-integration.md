@@ -1,0 +1,5 @@
+# Compensated weighted complex integration
+
+For finite samples with nonnegative weights and positive total mass, the integrator evaluates the weighted mean sum(w_i f_i)/sum(w_i), once per integrand call. The real, imaginary and weight sums accumulate independently using Neumaier compensation: after t = s + x, the rounded-away residual is (s-t)+x when |s| >= |x|, otherwise (x-t)+s. Accumulate that residual and return s+c after all terms. Unlike ordinary summation, a small signed residual can survive large later cancellation. For example [10^16, 1, -10^16] has sum 1, not 0.
+
+The normal path uses constant accumulator state and O(N) additions. It does not claim correctly rounded products or an order-independent exact sum for every finite vector. Existing exact-decimal fallback retains finite ratios when intermediate products are subnormal, the weight total overflows or the compensated result is nonfinite. Nonfinite integrands retain the previous direct floating behavior. The integrand is never evaluated twice. Tests exercise all six permutations of a cancelling complex triple and scale-varied residuals as well as existing extreme weight controls.

@@ -36,4 +36,18 @@ class WeightedIntegralTest {
             assertEquals(-2.0 / 3.0, actual.im, 0.0, "imaginary residual order=$order")
         }
     }
+    @Test
+    fun compensatedIntegralMatchesExactFiniteResidualUnderDifferentScales() {
+        val integrator = MonteCarloIntegrator(QuinticThreefold(), seed = 37L)
+        val point = HomogeneousPoint(listOf(Complex.ONE, -Complex.ONE, Complex.ZERO, Complex.ZERO, Complex.ZERO))
+        for (scale in doubleArrayOf(1.0, 1e10, 1e-10)) {
+            val values = listOf(Complex(1e16 * scale, -1e16 * scale),
+                Complex(scale, 3.0 * scale), Complex(-1e16 * scale, 1e16 * scale))
+            var calls = 0
+            val actual = integrator.integrate(List(3) { SampledPoint(point, 1.0) }) { values[calls++] }
+            assertEquals(scale / 3.0, actual.re, kotlin.math.abs(scale) * 1e-15)
+            assertEquals(scale, actual.im, kotlin.math.abs(scale) * 1e-15)
+            assertEquals(3, calls)
+        }
+    }
 }

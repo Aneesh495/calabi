@@ -20,4 +20,20 @@ class WeightedIntegralTest {
         assertEquals(small, integrator.integrate(tiny) { small })
         assertEquals(Double.MIN_VALUE, integrator.estimateVolume(tiny))
     }
+    @Test
+    fun weightedIntegrationPreservesResidualAcrossCancellation() {
+        val integrator = MonteCarloIntegrator(QuinticThreefold(), seed = 37L)
+        val point = HomogeneousPoint(listOf(Complex.ONE, -Complex.ONE, Complex.ZERO, Complex.ZERO, Complex.ZERO))
+        val values = listOf(Complex(1e16, -1e16), Complex(1.0, -2.0), Complex(-1e16, 1e16))
+        val permutations = listOf(listOf(0, 1, 2), listOf(0, 2, 1), listOf(1, 0, 2),
+            listOf(1, 2, 0), listOf(2, 0, 1), listOf(2, 1, 0))
+        val points = List(3) { SampledPoint(point, 1.0) }
+        for (order in permutations) {
+            var calls = 0
+            val actual = integrator.integrate(points) { values[order[calls++]] }
+            assertEquals(3, calls)
+            assertEquals(1.0 / 3.0, actual.re, 0.0, "real residual order=$order")
+            assertEquals(-2.0 / 3.0, actual.im, 0.0, "imaginary residual order=$order")
+        }
+    }
 }
